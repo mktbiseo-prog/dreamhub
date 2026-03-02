@@ -39,6 +39,8 @@ export const config = {
     "/stories/:storyId/products/create",
     "/stories/:storyId/products/:productId/edit",
     "/dashboard",
+    "/dashboard/:path*",
     "/my-dreams",
+    "/my-dreams/:path*",
   ],
 };

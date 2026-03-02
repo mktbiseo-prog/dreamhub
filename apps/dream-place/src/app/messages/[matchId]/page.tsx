@@ -35,13 +35,17 @@ export default function ChatPage({
 
   // Fetch icebreaker suggestions if no messages yet
   useEffect(() => {
-    if (!match || messages.length > 0) return;
+    const store = useDreamStore.getState();
+    const user = store.currentUser;
+    const found = store.matches.find((m) => m.id === matchId);
+    const existingMessages = store.messagesByMatch[matchId] ?? [];
+    if (!found || existingMessages.length > 0) return;
     fetch("/api/ai/icebreaker", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        profileA: currentUser,
-        profileB: match.profile,
+        profileA: user,
+        profileB: found.profile,
       }),
     })
       .then((res) => res.json())
@@ -49,7 +53,7 @@ export default function ChatPage({
         if (data.suggestions) setIcebreakers(data.suggestions);
       })
       .catch(() => {});
-  }, [match, messages.length, currentUser]);
+  }, [matchId]);
 
   if (!match) {
     return (

@@ -10,13 +10,14 @@ export function Reflection() {
   const { data, store } = usePlannerStore();
   const [currentIndex, setCurrentIndex] = useState(0);
   const answers = data.reflectionAnswers;
-  const [isComplete, setIsComplete] = useState(false);
+  const [isComplete, setIsComplete] = useState(data.reflectionCompleted);
 
   const handleNext = () => {
     if (currentIndex < PART1_REFLECTION_QUESTIONS.length - 1) {
       setCurrentIndex(currentIndex + 1);
     } else {
       setIsComplete(true);
+      store.update({ reflectionCompleted: true });
     }
   };
 
@@ -143,7 +144,7 @@ export function Reflection() {
         </h3>
 
         <textarea
-          value={answers[currentIndex]}
+          value={answers[currentIndex] ?? ""}
           onChange={(e) => updateAnswer(e.target.value)}
           placeholder="Take your time to think and write..."
           rows={6}

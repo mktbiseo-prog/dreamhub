@@ -6,6 +6,8 @@ import { usePlannerStore } from "@/lib/store";
 import { CrossPartRef } from "@/components/planner/CrossPartRef";
 import type { ProposalCombo } from "@/types/part3";
 
+const MAX_COMBOS = 50;
+
 export function OneLineProposal({ onNext }: { onNext: () => void }) {
   const { data, store } = usePlannerStore();
   const proposal = data.part3.oneLineProposal;
@@ -37,10 +39,23 @@ export function OneLineProposal({ onNext }: { onNext: () => void }) {
     const { targets, problems, solutions, differentiators } = proposal.inputs;
     const combos: ProposalCombo[] = [];
 
-    for (const t of targets.filter((v) => v.trim())) {
-      for (const p of problems.filter((v) => v.trim())) {
-        for (const s of solutions.filter((v) => v.trim())) {
-          for (const d of differentiators.filter((v) => v.trim())) {
+    const filteredTargets = targets.filter((v) => v.trim());
+    const filteredProblems = problems.filter((v) => v.trim());
+    const filteredSolutions = solutions.filter((v) => v.trim());
+    const filteredDifferentiators = differentiators.filter((v) => v.trim());
+
+    let done = false;
+    for (const t of filteredTargets) {
+      if (done) break;
+      for (const p of filteredProblems) {
+        if (done) break;
+        for (const s of filteredSolutions) {
+          if (done) break;
+          for (const d of filteredDifferentiators) {
+            if (combos.length >= MAX_COMBOS) {
+              done = true;
+              break;
+            }
             combos.push({
               id: crypto.randomUUID(),
               target: t,
@@ -54,8 +69,14 @@ export function OneLineProposal({ onNext }: { onNext: () => void }) {
       }
     }
 
+    const totalPossible =
+      filteredTargets.length *
+      filteredProblems.length *
+      filteredSolutions.length *
+      filteredDifferentiators.length;
+
     store.setPart3Data({
-      oneLineProposal: { ...proposal, combos },
+      oneLineProposal: { ...proposal, combos, totalPossible },
     });
   }, [proposal, store]);
 
@@ -153,6 +174,11 @@ export function OneLineProposal({ onNext }: { onNext: () => void }) {
           <h3 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
             Generated Proposals ({proposal.combos.length})
           </h3>
+          {proposal.totalPossible !== undefined && proposal.totalPossible > MAX_COMBOS && (
+            <p className="mb-3 rounded-[8px] bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+              Showing first {MAX_COMBOS} of {proposal.totalPossible} combinations. Narrow your inputs for better focus.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {proposal.combos.map((combo) => (
               <div

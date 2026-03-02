@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useState, useEffect } from "react";
+import { use, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Button } from "@dreamhub/ui";
@@ -30,6 +31,7 @@ export default function MatchDetailPage({
   params: Promise<{ matchId: string }>;
 }) {
   const { matchId } = use(params);
+  const router = useRouter();
   const discoverFeed = useDreamStore((s) => s.discoverFeed);
   const myMatches = useDreamStore((s) => s.matches);
   const currentUser = useDreamStore((s) => s.currentUser);
@@ -65,15 +67,16 @@ export default function MatchDetailPage({
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 pb-28">
       {/* Back button */}
-      <Link
-        href="/discover"
+      <button
+        type="button"
+        onClick={() => router.back()}
         className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
       >
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
         Back
-      </Link>
+      </button>
 
       {/* Hero section */}
       <div className="rounded-2xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">

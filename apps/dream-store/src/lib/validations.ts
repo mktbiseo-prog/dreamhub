@@ -28,7 +28,7 @@ export const createDreamStorySchema = z.object({
     .optional()
     .or(z.literal("")),
   creatorStage: z
-    .string()
+    .enum(["early", "growing", "established"])
     .optional()
     .or(z.literal("")),
   videoUrl: z
@@ -44,7 +44,8 @@ export const createDreamStorySchema = z.object({
     .default("ACTIVE"),
   milestones: z
     .array(milestoneSchema)
-    .length(3, "Please add exactly 3 milestones"),
+    .min(1, "Please add at least 1 milestone")
+    .max(5, "Maximum 5 milestones"),
 });
 
 export const updateDreamStorySchema = createDreamStorySchema;
@@ -67,6 +68,9 @@ export const createProductSchema = z.object({
     .min(1, "Price is required")
     .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
       message: "Price must be a positive number",
+    })
+    .refine((val) => Number(val) >= 0.50, {
+      message: "Minimum price is $0.50",
     }),
   whyIMadeThis: z
     .string()

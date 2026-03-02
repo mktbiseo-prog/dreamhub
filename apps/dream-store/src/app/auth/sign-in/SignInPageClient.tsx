@@ -15,7 +15,9 @@ function useDemoAuth(email: string, callbackUrl: string) {
 
 export function SignInPageClient() {
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  // Bug 8 fix: validate callbackUrl is a safe relative path
+  const rawCallback = searchParams.get("callbackUrl") || "/";
+  const callbackUrl = rawCallback.startsWith("/") && !rawCallback.startsWith("//") ? rawCallback : "/";
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(
     searchParams.get("error")
@@ -26,11 +28,13 @@ export function SignInPageClient() {
   async function handleGoogleSignIn() {
     setIsLoading(true);
     setError(undefined);
+    // Bug 14 fix: wrap in try/catch/finally so isLoading is not stuck
     try {
       await signIn("google", { callbackUrl });
     } catch (err) {
       console.error("Google sign-in error:", err);
       setError("Google sign-in failed. Please try again.");
+    } finally {
       setIsLoading(false);
     }
   }
@@ -39,6 +43,7 @@ export function SignInPageClient() {
     setIsLoading(true);
     setError(undefined);
 
+    // Bug 15 fix: wrap in try/catch
     try {
       const result = await signIn("credentials", {
         email,

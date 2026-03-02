@@ -13,6 +13,18 @@ import { categories, type CategoryId } from "@/lib/categories";
 import type { EmotionType } from "@dreamhub/ai";
 import type { ThoughtData } from "@/lib/data";
 
+const CATEGORY_DOT_COLORS: Record<CategoryId, string> = {
+  work: "bg-blue-400",
+  ideas: "bg-yellow-400",
+  emotions: "bg-pink-400",
+  daily: "bg-orange-400",
+  learning: "bg-emerald-400",
+  relationships: "bg-violet-400",
+  health: "bg-green-400",
+  finance: "bg-amber-400",
+  dreams: "bg-purple-400",
+};
+
 interface DayGroup {
   label: string;
   date: string;
@@ -20,13 +32,17 @@ interface DayGroup {
 }
 
 function formatDayLabel(dateStr: string): string {
-  const date = new Date(dateStr);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
 
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`;
+
+  if (dateStr === todayStr) return "Today";
+  if (dateStr === yesterdayStr) return "Yesterday";
 
   return date.toLocaleDateString("en-US", {
     weekday: "long",
@@ -47,7 +63,7 @@ function groupByDay(thoughts: ThoughtData[]): DayGroup[] {
   const groups: Record<string, ThoughtData[]> = {};
 
   for (const thought of thoughts) {
-    const dayKey = new Date(thought.createdAt).toDateString();
+    const dayKey = new Date(thought.createdAt).toISOString().slice(0, 10);
     if (!groups[dayKey]) groups[dayKey] = [];
     groups[dayKey].push(thought);
   }
@@ -159,13 +175,8 @@ export function TimelineView({ initialThoughts }: TimelineViewProps) {
                     >
                       {/* Timeline dot */}
                       <div
-                        className={`absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-[#0A1628] ${cat.bgColor} ring-2 ring-[#0A1628]`}
-                        style={{
-                          background: `var(--tw-gradient-stops, ${cat.color})`,
-                        }}
-                      >
-                        <div className={`h-full w-full rounded-full ${cat.bgColor}`} />
-                      </div>
+                        className={`absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-[#0A1628] ${CATEGORY_DOT_COLORS[thought.category]} ring-2 ring-[#0A1628]`}
+                      />
 
                       <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-3.5 transition-all hover:bg-white/[0.06] hover:border-white/10">
                         <div className="flex items-center gap-2 mb-1.5">

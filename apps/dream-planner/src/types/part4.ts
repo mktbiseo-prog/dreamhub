@@ -242,6 +242,7 @@ export interface Part4Data {
   trafficLight: TrafficLightData;
   sustainabilityChecklist: SustainabilityData;
   reflectionAnswers: string[];
+  reflectionCompleted: boolean;
 }
 
 export const DEFAULT_PART4_DATA: Part4Data = {
@@ -269,4 +270,5 @@ export const DEFAULT_PART4_DATA: Part4Data = {
     })),
   },
   reflectionAnswers: PART4_REFLECTION_QUESTIONS.map(() => ""),
+  reflectionCompleted: false,
 };

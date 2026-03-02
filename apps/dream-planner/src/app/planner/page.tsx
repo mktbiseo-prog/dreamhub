@@ -165,6 +165,8 @@ export default function DashboardPage() {
 
   // Milestone celebration detection
   useEffect(() => {
+    if (!data.onboarded) return;
+
     const total = totalCompleted(data);
 
     const milestones: Record<number, string> = {
@@ -175,17 +177,26 @@ export default function DashboardPage() {
     };
 
     const shownKey = "dream-planner-milestones-shown";
-    const shown: number[] = JSON.parse(localStorage.getItem(shownKey) || "[]");
+    let shown: number[] = [];
+    try {
+      shown = JSON.parse(localStorage.getItem(shownKey) || "[]");
+    } catch {
+      shown = [];
+    }
 
     for (const [count, message] of Object.entries(milestones)) {
       const n = Number(count);
       if (total >= n && !shown.includes(n)) {
         setMilestonePopup({ count: n, message });
-        localStorage.setItem(shownKey, JSON.stringify([...shown, n]));
+        try {
+          localStorage.setItem(shownKey, JSON.stringify([...shown, n]));
+        } catch {
+          // localStorage may be full or unavailable
+        }
         break;
       }
     }
-  }, [data.completedActivities, data.part2.completedActivities, data.part3.completedActivities, data.part4.completedActivities, data]);
+  }, [data.onboarded, data.completedActivities, data.part2.completedActivities, data.part3.completedActivities, data.part4.completedActivities, data]);
 
   if (!data.onboarded) return null;
 

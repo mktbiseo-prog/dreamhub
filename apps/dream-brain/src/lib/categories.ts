@@ -33,7 +33,9 @@ export interface Category {
 
 /** Map Prisma ThoughtCategory enum (UPPERCASE) to CategoryId (lowercase) */
 export function fromDbCategory(dbCategory: string): CategoryId {
-  return dbCategory.toLowerCase() as CategoryId;
+  const lower = dbCategory.toLowerCase() as CategoryId;
+  if (categories[lower]) return lower;
+  return "daily"; // safe fallback
 }
 
 export function toDbCategory(categoryId: CategoryId): string {

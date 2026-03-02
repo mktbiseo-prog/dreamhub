@@ -65,8 +65,9 @@ export function ExportButton({ className }: { className?: string }) {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-    } catch {
-      // silently fail
+    } catch (error) {
+      console.error("[PDF Export] Failed:", error);
+      alert("Failed to generate export. Please try again.");
     } finally {
       setIsLoading(false);
     }

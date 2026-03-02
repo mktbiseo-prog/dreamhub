@@ -57,7 +57,7 @@ export function TeamCard({ team }: TeamCardProps) {
             key={m.id}
             className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${ROLE_COLORS[m.role] ?? ROLE_COLORS.CONTRIBUTOR}`}
           >
-            {m.name} &#8226; {m.role.replace("_", " ")}
+            {m.name} &#8226; {m.role.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}
           </span>
         ))}
       </div>

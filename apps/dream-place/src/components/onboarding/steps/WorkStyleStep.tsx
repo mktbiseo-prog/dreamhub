@@ -19,8 +19,15 @@ export function WorkStyleStep({ data, onChange }: WorkStyleStepProps) {
     const ws = data.workStyle;
     const isDefault = Object.values(ws).every((v) => v === 50);
     if (isDefault) return {};
-    // Otherwise start fresh
-    return {};
+
+    // Reverse: score (0-100) → Likert (1-5): val = Math.round((score / 100) * 4 + 1)
+    const restored: Record<number, number> = {};
+    for (const q of WORK_STYLE_QUESTIONS) {
+      const score = ws[q.dimension];
+      const likert = Math.round((score / 100) * 4 + 1);
+      restored[q.id] = Math.max(1, Math.min(5, likert));
+    }
+    return restored;
   });
 
   function handleAnswer(questionId: number, value: number) {

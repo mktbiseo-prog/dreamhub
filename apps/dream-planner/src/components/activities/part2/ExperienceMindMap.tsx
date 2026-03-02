@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   ReactFlow,
   Background,
@@ -77,10 +77,22 @@ export function ExperienceMindMap({ onNext }: { onNext: () => void }) {
       nodes: createInitialNodes(data.userName),
       edges: createInitialEdges(),
     };
-  }, []);
+  }, [p2.mindMapNodes, p2.mindMapEdges, data.userName]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initial.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initial.edges);
+
+  // Auto-save nodes/edges to store on change (debounced to avoid excessive writes)
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      store.setPart2Data({ mindMapNodes: nodes, mindMapEdges: edges });
+    }, 500);
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
+  }, [nodes, edges, store]);
 
   const onConnect = useCallback(
     (params: Connection) => {

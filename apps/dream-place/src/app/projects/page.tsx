@@ -8,7 +8,6 @@ import { ProjectCard } from "@/components/projects/ProjectCard";
 import { ProjectListItem } from "@/components/projects/ProjectListItem";
 import { ProjectFilter, type ProjectFilterState } from "@/components/projects/ProjectFilter";
 import { useDreamStore } from "@/store/useDreamStore";
-import { MOCK_PROJECTS } from "@/data/mockTeams";
 import { CURRENT_USER_ID } from "@/data/mockData";
 import { computeProjectMatch } from "@/lib/matching";
 import type { DreamProject } from "@/types";
@@ -35,8 +34,7 @@ export default function ProjectsPage() {
     fetchProjects();
   }, [fetchProjects]);
 
-  // Use mock data if store is empty
-  const projects: DreamProject[] = storeProjects.length > 0 ? storeProjects : MOCK_PROJECTS;
+  const projects: DreamProject[] = storeProjects;
 
   const featured = projects.filter((p) => p.isFeatured);
 

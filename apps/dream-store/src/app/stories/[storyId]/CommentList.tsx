@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { DreamCommentView } from "@/lib/types";
 import { deleteDreamComment } from "@/lib/actions/comments";
 
@@ -31,6 +31,7 @@ function CommentItem({
   isOwner: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   return (
     <div className="flex gap-3">
@@ -59,8 +60,13 @@ function CommentItem({
           {isOwner && (
             <button
               onClick={() => {
+                setDeleteError(null);
                 startTransition(async () => {
-                  await deleteDreamComment(comment.id);
+                  try {
+                    await deleteDreamComment(comment.id);
+                  } catch (err) {
+                    setDeleteError(err instanceof Error ? err.message : "Failed to delete");
+                  }
                 });
               }}
               disabled={isPending}
@@ -73,6 +79,9 @@ function CommentItem({
         <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
           {comment.content}
         </p>
+        {deleteError && (
+          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{deleteError}</p>
+        )}
       </div>
     </div>
   );

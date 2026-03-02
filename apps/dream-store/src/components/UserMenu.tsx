@@ -15,7 +15,7 @@ export function UserMenu({ name, avatar }: UserMenuProps) {
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) {
         setOpen(false);
       }
     }
@@ -23,10 +23,21 @@ export function UserMenu({ name, avatar }: UserMenuProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", handleEsc);
+    return () => document.removeEventListener("keydown", handleEsc);
+  }, [open]);
+
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="true"
         className="flex items-center gap-2 rounded-full border border-gray-200 p-1 pr-3 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
       >
         {avatar ? (
@@ -46,7 +57,10 @@ export function UserMenu({ name, avatar }: UserMenuProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-48 rounded-card border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+        <div
+          role="menu"
+          className="absolute right-0 mt-2 w-48 rounded-card border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+        >
           <div className="border-b border-gray-100 px-4 py-2 dark:border-gray-800">
             <p className="text-sm font-medium text-gray-900 dark:text-white">
               {name}
@@ -54,6 +68,7 @@ export function UserMenu({ name, avatar }: UserMenuProps) {
           </div>
           <Link
             href="/dashboard"
+            role="menuitem"
             onClick={() => setOpen(false)}
             className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
           >
@@ -61,6 +76,7 @@ export function UserMenu({ name, avatar }: UserMenuProps) {
           </Link>
           <Link
             href="/my-dreams"
+            role="menuitem"
             onClick={() => setOpen(false)}
             className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
           >
@@ -68,6 +84,7 @@ export function UserMenu({ name, avatar }: UserMenuProps) {
           </Link>
           <div className="border-t border-gray-100 dark:border-gray-800" />
           <button
+            role="menuitem"
             onClick={() => signOut({ callbackUrl: "/" })}
             className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
           >

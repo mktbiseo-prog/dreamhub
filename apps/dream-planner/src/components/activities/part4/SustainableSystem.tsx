@@ -22,7 +22,7 @@ export function SustainableSystem({ onNext }: { onNext: () => void }) {
         { id: crypto.randomUUID(), name: "", time: "", space: "", rule: "" },
       ],
     });
-  }, [system]);
+  }, [system, store]);
 
   const updateCore = (id: string, partial: Partial<CoreActivity>) => {
     updateSystem({
@@ -44,7 +44,7 @@ export function SustainableSystem({ onNext }: { onNext: () => void }) {
         { id: crypto.randomUUID(), distraction: "", blocker: "" },
       ],
     });
-  }, [system]);
+  }, [system, store]);
 
   const updateDistraction = (id: string, partial: Partial<DistractionItem>) => {
     updateSystem({
@@ -68,7 +68,7 @@ export function SustainableSystem({ onNext }: { onNext: () => void }) {
         ],
       });
     },
-    [system]
+    [system, store]
   );
 
   const updateReward = (id: string, reward: string) => {

@@ -21,8 +21,6 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-  DragOverlay,
-  type DragStartEvent,
 } from "@dnd-kit/core";
 import { useDroppable } from "@dnd-kit/core";
 import { useDraggable } from "@dnd-kit/core";

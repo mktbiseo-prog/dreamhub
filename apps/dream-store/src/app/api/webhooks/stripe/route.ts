@@ -67,6 +67,21 @@ export async function POST(request: NextRequest) {
       break;
     }
 
+    case "checkout.session.expired": {
+      const expiredSession = event.data.object;
+      if (expiredSession.metadata?.orderId) {
+        try {
+          await prisma.order.update({
+            where: { id: expiredSession.metadata.orderId },
+            data: { status: "FAILED" },
+          });
+        } catch {
+          // Order may not exist
+        }
+      }
+      break;
+    }
+
     case "charge.refunded": {
       const charge = event.data.object;
       const paymentIntentId =

@@ -87,6 +87,7 @@ function ExpenseCard({
             onChange={(e) => onUpdate({ category: e.target.value })}
             className="w-full rounded-[8px] border border-gray-200 bg-gray-50 px-2 py-1.5 text-xs dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
           >
+            <option value="" disabled>Select category</option>
             {EXPENSE_CATEGORIES.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -248,7 +249,7 @@ export function MoneyFlow({ onNext }: { onNext: () => void }) {
         id: crypto.randomUUID(),
         date: new Date().toISOString().split("T")[0],
         item: "",
-        category: EXPENSE_CATEGORIES[0],
+        category: "",
         amount: 0,
         satisfaction: "medium" as SatisfactionLevel,
       },

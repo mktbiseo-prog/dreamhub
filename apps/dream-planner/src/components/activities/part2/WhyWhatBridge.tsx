@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Button, cn } from "@dreamhub/ui";
 import { usePlannerStore } from "@/lib/store";
 import {
@@ -53,13 +53,6 @@ export function WhyWhatBridge({ onNext }: { onNext: () => void }) {
     scores[ideaIndex] = { ...scores[ideaIndex], [axis]: value };
     updateBridge({ scores });
   };
-
-  const radarData = useMemo(() => {
-    return bridge.scores.map((s, i) => ({
-      idea: `Idea ${i + 1}`,
-      ...s,
-    }));
-  }, [bridge.scores]);
 
   return (
     <div>

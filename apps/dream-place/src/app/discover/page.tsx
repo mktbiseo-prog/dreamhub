@@ -232,6 +232,12 @@ export default function DiscoverPage() {
               }
             />
           ))}
+          {filters.remotePreference && (
+            <FilterPill
+              label={filters.remotePreference}
+              onRemove={() => setFilters((f) => ({ ...f, remotePreference: "" }))}
+            />
+          )}
         </div>
       )}
 

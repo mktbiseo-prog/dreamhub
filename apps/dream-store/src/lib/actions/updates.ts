@@ -1,14 +1,25 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@dreamhub/database";
 import { revalidatePath } from "next/cache";
-import { getCurrentUserId } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
+
+const createUpdateSchema = z.object({
+  title: z.string().min(1, "Title is required").max(200, "Title must be 200 characters or less"),
+  content: z.string().min(1, "Content is required").max(5000, "Content must be 5000 characters or less"),
+});
 
 export async function createDreamUpdate(
   dreamStoryId: string,
   input: { title: string; content: string }
 ) {
-  const userId = await getCurrentUserId();
+  const userId = await requireAuth();
+
+  const result = createUpdateSchema.safeParse(input);
+  if (!result.success) {
+    throw new Error(result.error.issues.map(i => i.message).join(", "));
+  }
 
   // Verify ownership
   const story = await prisma.dreamStory.findUnique({
@@ -24,8 +35,8 @@ export async function createDreamUpdate(
     data: {
       dreamStoryId,
       userId,
-      title: input.title.trim(),
-      content: input.content.trim(),
+      title: result.data.title.trim(),
+      content: result.data.content.trim(),
     },
   });
 
@@ -33,7 +44,7 @@ export async function createDreamUpdate(
 }
 
 export async function deleteDreamUpdate(updateId: string) {
-  const userId = await getCurrentUserId();
+  const userId = await requireAuth();
 
   const update = await prisma.dreamUpdate.findUnique({
     where: { id: updateId },

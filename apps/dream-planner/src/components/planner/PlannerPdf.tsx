@@ -78,7 +78,7 @@ export function PlannerPdfDocument({ data }: { data: PlannerData }) {
           <Text style={s.coverTitle}>Dream Planner</Text>
           <Text style={s.coverSubtitle}>Your Journey Report</Text>
           {data.dreamStatement && (
-            <Text style={s.coverDream}>&ldquo;{data.dreamStatement}&rdquo;</Text>
+            <Text style={s.coverDream}>{"\u201C"}{data.dreamStatement}{"\u201D"}</Text>
           )}
           {data.userName && <Text style={s.coverName}>{data.userName}</Text>}
           <Text style={s.coverDate}>
@@ -243,11 +243,15 @@ export function PlannerPdfDocument({ data }: { data: PlannerData }) {
           </Card>
 
           <Card title="Value Ladder">
-            {data.part3.valueLadder.filter(v => v.productName.trim()).map((v, i) => (
-              <Text key={i} style={s.text}>
-                {["Freebie", "Low", "Mid", "High"][i] || `Step ${i + 1}`}: {v.productName} (${v.price})
-              </Text>
-            ))}
+            {data.part3.valueLadder.filter(v => v.productName.trim()).map((v, i) => {
+              const tierLabels: Record<string, string> = { freebie: "Freebie", low: "Low", mid: "Mid", high: "High" };
+              const label = tierLabels[v.tier] || `Step ${i + 1}`;
+              return (
+                <Text key={i} style={s.text}>
+                  {label}: {v.productName} (${v.price})
+                </Text>
+              );
+            })}
           </Card>
         </Section>
         <View style={s.footer}>
@@ -296,7 +300,7 @@ export function PlannerPdfDocument({ data }: { data: PlannerData }) {
 
         {/* Final Quote */}
         <Text style={s.quote}>
-          &ldquo;The biggest risk in life is not taking one. Go chase your dream.&rdquo;{"\n"}— Simon Squibb
+          {"\u201C"}The biggest risk in life is not taking one. Go chase your dream.{"\u201D"}{"\n"}— Simon Squibb
         </Text>
         <View style={s.footer}>
           <Text style={s.footerText}>Dream Planner Report</Text>

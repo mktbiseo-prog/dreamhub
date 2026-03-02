@@ -12,7 +12,7 @@ export function StarRating({ value, onChange, max = 5 }: StarRatingProps) {
   const [hovered, setHovered] = useState(0);
 
   return (
-    <div className="flex gap-1" onMouseLeave={() => setHovered(0)}>
+    <div className="flex gap-1" role="radiogroup" aria-label="Star rating" onMouseLeave={() => setHovered(0)}>
       {Array.from({ length: max }, (_, i) => {
         const starValue = i + 1;
         const filled = starValue <= (hovered || value);
@@ -21,10 +21,12 @@ export function StarRating({ value, onChange, max = 5 }: StarRatingProps) {
           <button
             key={starValue}
             type="button"
+            role="radio"
+            aria-checked={value === starValue}
+            aria-label={`${starValue} of ${max} stars`}
             className="transition-transform hover:scale-110"
             onMouseEnter={() => setHovered(starValue)}
             onClick={() => onChange(starValue)}
-            aria-label={`Rate ${starValue} out of ${max}`}
           >
             <svg
               width="24"

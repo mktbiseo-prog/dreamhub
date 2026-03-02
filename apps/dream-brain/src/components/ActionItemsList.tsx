@@ -29,7 +29,7 @@ export function ActionItemsList({ thoughtId, items }: ActionItemsListProps) {
       <div className="flex flex-col gap-2">
         {items.map((item, i) => (
           <button
-            key={i}
+            key={`${i}-${item.text}`}
             type="button"
             onClick={() => handleToggle(i)}
             disabled={isPending}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@dreamhub/ui";
 import { toggleFollow } from "@/lib/actions/social";
 
@@ -13,6 +14,7 @@ export function FollowButton({ storyId, initialFollowing }: FollowButtonProps) {
   const [isPending, startTransition] = useTransition();
   const [optimisticFollowing, setOptimisticFollowing] =
     useOptimistic(initialFollowing);
+  const router = useRouter();
 
   function handleClick() {
     startTransition(async () => {
@@ -20,7 +22,7 @@ export function FollowButton({ storyId, initialFollowing }: FollowButtonProps) {
       try {
         await toggleFollow(storyId);
       } catch {
-        // Revert on error — revalidation will fix the state
+        router.refresh(); // revert optimistic state
       }
     });
   }

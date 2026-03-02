@@ -20,8 +20,9 @@ import {
   MOCK_MATCHES,
   MOCK_CONVERSATIONS,
   MOCK_MESSAGES,
+  MOCK_ACCEPTED_MATCHES,
 } from "@/data/mockData";
-import { MOCK_CHECK_INS } from "@/data/mockTeams";
+import { MOCK_CHECK_INS, MOCK_TEAMS, MOCK_PROJECTS } from "@/data/mockTeams";
 
 // ─── localStorage helpers ───────────────────────────────────
 
@@ -51,7 +52,7 @@ interface DreamStore {
 
   // Discover
   discoverFeed: MatchResult[];
-  skippedIds: Set<string>;
+  skippedIds: string[];
 
   // Matches
   matches: MatchResult[];
@@ -130,19 +131,18 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
   currentUser: CURRENT_USER,
   isOnboarded: false,
 
-  discoverFeed: MOCK_MATCHES,
-  skippedIds: new Set(),
+  discoverFeed: MOCK_MATCHES.filter(
+    (m) => !MOCK_ACCEPTED_MATCHES.some((a) => a.id === m.id)
+  ),
+  skippedIds: [],
 
-  matches: MOCK_MATCHES.slice(0, 3).map((m) => ({
-    ...m,
-    status: "accepted" as const,
-  })),
+  matches: MOCK_ACCEPTED_MATCHES,
 
   conversations: MOCK_CONVERSATIONS,
   messagesByMatch: MOCK_MESSAGES,
 
-  teams: [],
-  projects: [],
+  teams: MOCK_TEAMS,
+  projects: MOCK_PROJECTS,
 
   savedProfiles: loadFromStorage<string[]>("dp-savedProfiles", []),
   savedFilters: loadFromStorage<SavedFilter[]>("dp-savedFilters", []),
@@ -170,15 +170,11 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
         intent: data.intent || undefined,
         workStyle: data.workStyle,
         preferences: data.preferences,
+        ...(data.dreamHeadline && { dreamHeadline: data.dreamHeadline }),
+        ...(data.dreamCategory && { dreamCategory: data.dreamCategory }),
+        ...(data.enrichedInterests?.length && { interests: data.enrichedInterests }),
       },
     }));
-
-    // Fire-and-forget API call
-    fetch("/api/dream-profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }).catch(() => {});
   },
 
   updateLinkedAccounts: (accounts) => {
@@ -223,7 +219,7 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
   skipMatch: (matchId) => {
     set((state) => ({
       discoverFeed: state.discoverFeed.filter((m) => m.id !== matchId),
-      skippedIds: new Set([...state.skippedIds, matchId]),
+      skippedIds: [...state.skippedIds, matchId],
     }));
   },
 
@@ -264,9 +260,7 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
 
   declineMatch: (matchId) => {
     set((state) => ({
-      matches: state.matches.map((m) =>
-        m.id === matchId ? { ...m, status: "declined" as const } : m
-      ),
+      matches: state.matches.filter((m) => m.id !== matchId),
     }));
 
     fetch(`/api/matches/${matchId}/accept`, {
@@ -307,8 +301,9 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
 
   // Teams
   createTeam: (name, dreamStatement) => {
+    const teamId = `team-${Date.now()}`;
     const team: DreamTeam = {
-      id: `team-${Date.now()}`,
+      id: teamId,
       name,
       dreamStatement,
       createdById: CURRENT_USER_ID,
@@ -317,7 +312,7 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
       members: [
         {
           id: `tm-${Date.now()}`,
-          teamId: `team-${Date.now()}`,
+          teamId,
           userId: CURRENT_USER_ID,
           name: get().currentUser.name,
           avatarUrl: get().currentUser.avatarUrl,
@@ -549,6 +544,20 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
               data.profile.dreamHeadline ?? state.currentUser.dreamHeadline,
             dreamCategory:
               data.profile.dreamCategory ?? state.currentUser.dreamCategory,
+            interests:
+              data.profile.interests ?? state.currentUser.interests,
+            commitmentLevel:
+              data.profile.commitmentLevel ?? state.currentUser.commitmentLevel,
+            experienceLevel:
+              data.profile.experienceLevel ?? state.currentUser.experienceLevel,
+            intent: data.profile.intent ?? state.currentUser.intent,
+            workStyle: data.profile.workStyle ?? state.currentUser.workStyle,
+            preferences:
+              data.profile.preferences ?? state.currentUser.preferences,
+            linkedAccounts:
+              data.profile.linkedAccounts ?? state.currentUser.linkedAccounts,
+            verificationLevel:
+              data.profile.verificationLevel ?? state.currentUser.verificationLevel,
           },
         }));
       }
@@ -563,9 +572,14 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
       const res = await fetch("/api/teams");
       if (!res.ok) return;
       const data = await res.json();
-      set({ teams: data.teams });
+      // Merge: API data takes priority, keep locally-created items not yet on server
+      set((state) => {
+        const apiIds = new Set((data.teams as DreamTeam[]).map((t: DreamTeam) => t.id));
+        const localOnly = state.teams.filter((t) => !apiIds.has(t.id));
+        return { teams: [...data.teams, ...localOnly] };
+      });
     } catch {
-      // Keep mock data
+      // Keep existing data on failure
     } finally {
       set({ isLoadingTeams: false });
     }
@@ -577,9 +591,13 @@ export const useDreamStore = create<DreamStore>((set, get) => ({
       const res = await fetch("/api/projects");
       if (!res.ok) return;
       const data = await res.json();
-      set({ projects: data.projects });
+      set((state) => {
+        const apiIds = new Set((data.projects as DreamProject[]).map((p: DreamProject) => p.id));
+        const localOnly = state.projects.filter((p) => !apiIds.has(p.id));
+        return { projects: [...data.projects, ...localOnly] };
+      });
     } catch {
-      // Keep mock data
+      // Keep existing data on failure
     } finally {
       set({ isLoadingProjects: false });
     }

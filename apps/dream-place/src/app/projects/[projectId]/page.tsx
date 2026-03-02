@@ -5,16 +5,8 @@ import Link from "next/link";
 import { cn } from "@dreamhub/ui";
 import { KanbanBoard } from "@/components/projects/KanbanBoard";
 import { useDreamStore } from "@/store/useDreamStore";
-import { MOCK_PROJECTS } from "@/data/mockTeams";
-import type { ProjectStage, ProjectTask } from "@/types";
-
-const STAGE_CONFIG: Record<ProjectStage, { label: string; color: string }> = {
-  IDEATION: { label: "Ideation", color: "bg-purple-100 text-purple-700 dark:bg-purple-900/20 dark:text-purple-400" },
-  TEAM_FORMATION: { label: "Team Building", color: "bg-[#E8E0FF] text-[#5429C7] dark:bg-[#6C3CE1]/10 dark:text-[#B4A0F0]" },
-  ACTIVE_DEVELOPMENT: { label: "Active", color: "bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400" },
-  LAUNCH: { label: "Launching", color: "bg-amber-100 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" },
-  COMPLETE: { label: "Complete", color: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400" },
-};
+import { STAGE_CONFIG } from "@/lib/constants";
+import type { ProjectTask } from "@/types";
 
 export default function ProjectDetailPage({
   params,
@@ -25,9 +17,7 @@ export default function ProjectDetailPage({
   const storeProjects = useDreamStore((s) => s.projects);
   const updateTaskStatus = useDreamStore((s) => s.updateTaskStatus);
 
-  const project =
-    storeProjects.find((p) => p.id === projectId) ??
-    MOCK_PROJECTS.find((p) => p.id === projectId);
+  const project = storeProjects.find((p) => p.id === projectId);
 
   if (!project) {
     return (

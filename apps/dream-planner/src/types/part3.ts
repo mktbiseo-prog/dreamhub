@@ -60,6 +60,7 @@ export interface ProposalCombo {
 export interface OneLineProposalData {
   inputs: ProposalInput;
   combos: ProposalCombo[];
+  totalPossible?: number;
   finalProposal: string;
 }
 
@@ -142,6 +143,7 @@ export interface Part3Data {
   mvpPlan: MvpPlanData;
   valueLadder: ValueLadderStep[];
   reflectionAnswers: string[];
+  reflectionCompleted: boolean;
 }
 
 export const DEFAULT_PART3_DATA: Part3Data = {
@@ -197,4 +199,5 @@ export const DEFAULT_PART3_DATA: Part3Data = {
     { tier: "high", productName: "", price: 0, customerValue: "" },
   ],
   reflectionAnswers: PART3_REFLECTION_QUESTIONS.map(() => ""),
+  reflectionCompleted: false,
 };

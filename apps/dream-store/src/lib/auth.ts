@@ -30,9 +30,13 @@ export async function getCurrentUserId(): Promise<string> {
 }
 
 export async function requireAuth(): Promise<string> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      throw new Error("Authentication required");
+    }
+    return session.user.id;
+  } catch {
     throw new Error("Authentication required");
   }
-  return session.user.id;
 }

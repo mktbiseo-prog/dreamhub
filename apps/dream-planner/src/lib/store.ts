@@ -31,7 +31,7 @@ export interface CoachInsight {
   activityId: number;
   activityName: string;
   message: string;
-  type: "stuck" | "completion" | "entry" | "chat";
+  type: "stuck" | "completion" | "entry" | "chat" | "typing_pause";
 }
 
 export interface PlannerData {
@@ -51,6 +51,7 @@ export interface PlannerData {
   expenses: ExpenseItem[];
   currentState: CurrentStateCard[];
   reflectionAnswers: string[];
+  reflectionCompleted: boolean;
   completedActivities: number[];
   currentActivity: number;
 
@@ -80,11 +81,12 @@ const DEFAULT_DATA: PlannerData = {
   expenses: [],
   currentState: CURRENT_STATE_DEFAULTS.map((c) => ({ ...c })),
   reflectionAnswers: PART1_REFLECTION_QUESTIONS.map(() => ""),
+  reflectionCompleted: false,
   completedActivities: [],
   currentActivity: 1,
-  part2: { ...DEFAULT_PART2_DATA },
-  part3: { ...DEFAULT_PART3_DATA },
-  part4: { ...DEFAULT_PART4_DATA },
+  part2: structuredClone(DEFAULT_PART2_DATA),
+  part3: structuredClone(DEFAULT_PART3_DATA),
+  part4: structuredClone(DEFAULT_PART4_DATA),
   recentInsights: [],
   versionHistory: [],
 };
@@ -109,28 +111,29 @@ class PlannerStore {
 
   hydrate() {
     if (typeof window === "undefined") return;
+    window.addEventListener("beforeunload", () => this.persist());
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PlannerData>;
         this.data = {
-          ...DEFAULT_DATA,
+          ...structuredClone(DEFAULT_DATA),
           ...parsed,
-          part2: { ...DEFAULT_PART2_DATA, ...(parsed.part2 || {}) },
-          part3: { ...DEFAULT_PART3_DATA, ...(parsed.part3 || {}) },
-          part4: { ...DEFAULT_PART4_DATA, ...(parsed.part4 || {}) },
+          part2: { ...structuredClone(DEFAULT_PART2_DATA), ...(parsed.part2 || {}) },
+          part3: { ...structuredClone(DEFAULT_PART3_DATA), ...(parsed.part3 || {}) },
+          part4: { ...structuredClone(DEFAULT_PART4_DATA), ...(parsed.part4 || {}) },
         };
 
-        // Update streak
+        // Update streak (date-based comparison to avoid midnight boundary errors)
         const now = new Date();
         const lastVisit = this.data.lastVisitAt
           ? new Date(this.data.lastVisitAt)
           : null;
 
         if (lastVisit) {
-          const diffDays = Math.floor(
-            (now.getTime() - lastVisit.getTime()) / (1000 * 60 * 60 * 24)
-          );
+          const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const lastDate = new Date(lastVisit.getFullYear(), lastVisit.getMonth(), lastVisit.getDate());
+          const diffDays = Math.round((todayDate.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
           if (diffDays === 1) {
             this.data.streak += 1;
           } else if (diffDays > 1) {
@@ -139,6 +142,7 @@ class PlannerStore {
             }
             this.data.streak = 1;
           }
+          // diffDays === 0 means same day — streak unchanged
         } else {
           this.data.streak = 1;
         }
@@ -265,7 +269,8 @@ class PlannerStore {
       lastVisitAt: new Date().toISOString(),
       streak: 1,
     };
-    this.emit();
+    this.listeners.forEach((l) => l());
+    this.persist(); // Immediately persist onboarding — no debounce
   }
 
   setSkills(skills: SkillItem[]) {
@@ -403,7 +408,7 @@ class PlannerStore {
   }
 
   reset() {
-    this.data = { ...DEFAULT_DATA };
+    this.data = structuredClone(DEFAULT_DATA);
     this.persist();
     this.emit();
   }

@@ -12,7 +12,7 @@ import {
 
 export { formatPrice };
 
-// ─── DB → View Mappers ─────────────────────────────────────
+// --- DB -> View Mappers -----------------------------------------
 
 type DbStoryWithRelations = Awaited<ReturnType<typeof fetchStoryById>>;
 
@@ -61,7 +61,7 @@ function mapDbStoryToView(
   };
 }
 
-// ─── Shared query includes ──────────────────────────────────
+// --- Shared query includes ----------------------------------------
 
 const storyInclude = {
   user: true,
@@ -70,7 +70,7 @@ const storyInclude = {
   _count: { select: { orders: true, followers: true } },
 } as const;
 
-// ─── Queries ────────────────────────────────────────────────
+// --- Queries -------------------------------------------------------
 
 async function fetchStoryById(id: string) {
   return prisma.dreamStory.findUnique({
@@ -94,16 +94,8 @@ export async function getStories(category?: string): Promise<DreamStory[]> {
       orderBy: { createdAt: "desc" },
     });
 
-    if (stories.length === 0) {
-      // Fallback to mock data
-      return category && category !== "All"
-        ? MOCK_STORIES.filter((s) => s.category === category)
-        : MOCK_STORIES;
-    }
-
     return stories.map(mapDbStoryToView);
   } catch {
-    // DB unavailable — fallback to mock
     return category && category !== "All"
       ? MOCK_STORIES.filter((s) => s.category === category)
       : MOCK_STORIES;
@@ -116,7 +108,6 @@ export async function getStoryById(
   try {
     const story = await fetchStoryById(id);
     if (!story) {
-      // Fallback to mock
       return mockGetStoryById(id);
     }
     return mapDbStoryToView(story);
@@ -175,6 +166,7 @@ export async function getSupporters(
       avatar: o.buyer.avatar || "",
       supportedAt: o.createdAt.toISOString().split("T")[0],
       amount: o.amount,
+      orderCount: 1,
     }));
   } catch {
     return getMockSupporters(dreamStoryId);
@@ -195,7 +187,7 @@ export async function isFollowing(
   }
 }
 
-// ─── Dream Comments ─────────────────────────────────────
+// --- Dream Comments ------------------------------------------------
 
 export async function getDreamComments(
   dreamStoryId: string
@@ -222,7 +214,7 @@ export async function getDreamComments(
   }
 }
 
-// ─── Search ─────────────────────────────────────────────
+// --- Search -------------------------------------------------------
 
 export async function searchStories(query: string): Promise<DreamStory[]> {
   if (!query.trim()) return getStories();
@@ -241,17 +233,6 @@ export async function searchStories(query: string): Promise<DreamStory[]> {
       orderBy: { createdAt: "desc" },
     });
 
-    if (stories.length === 0) {
-      const q = query.toLowerCase();
-      return MOCK_STORIES.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          s.statement.toLowerCase().includes(q) ||
-          s.category.toLowerCase().includes(q) ||
-          s.creatorName.toLowerCase().includes(q)
-      );
-    }
-
     return stories.map(mapDbStoryToView);
   } catch {
     const q = query.toLowerCase();
@@ -265,7 +246,7 @@ export async function searchStories(query: string): Promise<DreamStory[]> {
   }
 }
 
-// ─── Dream Updates ──────────────────────────────────────
+// --- Dream Updates ------------------------------------------------
 
 export async function getDreamUpdates(
   dreamStoryId: string
@@ -292,7 +273,7 @@ export async function getDreamUpdates(
   }
 }
 
-// ─── Creator Dashboard ──────────────────────────────────
+// --- Creator Dashboard ---------------------------------------------
 
 export async function getCreatorDashboard(userId: string) {
   try {
@@ -463,7 +444,7 @@ export async function getCreatorDashboard(userId: string) {
   }
 }
 
-// ─── Product Reviews ────────────────────────────────────
+// --- Product Reviews -----------------------------------------------
 
 export async function getProductReviews(productId: string): Promise<ReviewView[]> {
   try {
@@ -504,7 +485,6 @@ export async function getAverageRating(
     });
 
     if (result._count.rating === 0) {
-      // Fallback to mock data
       const mockReviews = MOCK_REVIEWS.filter((r) => r.productId === productId);
       if (mockReviews.length === 0) return { average: 0, count: 0 };
       const avg =
@@ -525,7 +505,7 @@ export async function getAverageRating(
   }
 }
 
-// ─── Bookmarks ──────────────────────────────────────────
+// --- Bookmarks ---------------------------------------------------
 
 export async function isBookmarked(
   userId: string,
@@ -563,7 +543,7 @@ export async function getUserBookmarks(userId: string): Promise<DreamStory[]> {
   }
 }
 
-// ─── Polls ───────────────────────────────────────────────
+// --- Polls --------------------------------------------------------
 
 export async function getStoryPolls(
   dreamStoryId: string,
@@ -616,7 +596,7 @@ export async function getStoryPolls(
   }
 }
 
-// ─── Supporter Dashboard ────────────────────────────────
+// --- Supporter Dashboard ------------------------------------------
 
 export async function getSupporterDashboard(userId: string) {
   try {
@@ -638,7 +618,6 @@ export async function getSupporterDashboard(userId: string) {
       orderBy: { createdAt: "desc" },
     });
 
-    // Unique supported dreams
     const dreamMap = new Map<
       string,
       {
@@ -699,14 +678,13 @@ export async function getSupporterDashboard(userId: string) {
   }
 }
 
-// ─── Recommendation & Curation ──────────────────────────────
+// --- Recommendation & Curation ------------------------------------
 
 export async function getRecommendedStories(
   userId?: string,
   limit = 8
 ): Promise<DreamStory[]> {
   try {
-    // Engagement-weighted scoring algorithm
     const stories = await prisma.dreamStory.findMany({
       where: { status: "ACTIVE" },
       include: {
@@ -727,17 +705,11 @@ export async function getRecommendedStories(
       take: 50,
     });
 
-    // Score each story
     const scored = stories.map((story) => {
       let score = 0;
-
-      // 1. Supporter count (strongest signal)
       score += (story._count.orders || 0) * 10;
-
-      // 2. Follower count
       score += (story._count.followers || 0) * 5;
 
-      // 3. Engagement signals
       const readCompletes = story.engagements.filter(
         (e) => e.type === "read_complete"
       ).length;
@@ -749,10 +721,8 @@ export async function getRecommendedStories(
       score += readCompletes * 3;
       score += conversionRate * 50;
 
-      // 4. Community votes
       score += (story._count.communityVotes || 0) * 8;
 
-      // 5. Freshness boost (new stories get a boost)
       const ageInDays =
         (Date.now() - new Date(story.createdAt).getTime()) /
         (1000 * 60 * 60 * 24);
@@ -760,27 +730,23 @@ export async function getRecommendedStories(
       else if (ageInDays < 14) score += 10;
       else if (ageInDays < 30) score += 5;
 
-      // 6. Staff pick / featured boost
       if (story.isStaffPick) score += 15;
       if (story.isFeatured) score += 10;
 
-      // 7. Milestone progress (active progress is interesting)
       const milestoneProgress =
         story.milestones.length > 0
           ? story.milestones.filter((m) => m.completed).length /
             story.milestones.length
           : 0;
       if (milestoneProgress > 0 && milestoneProgress < 1) {
-        score += 10; // In-progress dreams are more engaging
+        score += 10;
       }
 
       return { story, score };
     });
 
-    // Sort by score and take top N
     scored.sort((a, b) => b.score - a.score);
 
-    // If user is logged in, exclude stories they've already bought
     let results = scored;
     if (userId && userId !== "demo-user") {
       try {
@@ -808,7 +774,7 @@ export async function getWeeklyDream(): Promise<DreamStory | null> {
   try {
     const now = new Date();
     const weekStart = new Date(now);
-    weekStart.setDate(now.getDate() - now.getDay()); // Start of week (Sunday)
+    weekStart.setDate(now.getDate() - now.getDay());
     weekStart.setHours(0, 0, 0, 0);
 
     const weekly = await prisma.weeklyDream.findFirst({
@@ -827,7 +793,6 @@ export async function getWeeklyDream(): Promise<DreamStory | null> {
       return mapDbStoryToView(weekly.dreamStory);
     }
 
-    // Auto-select: pick highest scored active story this week
     const topStory = await prisma.dreamStory.findFirst({
       where: { status: "ACTIVE", isFeatured: true },
       include: storyInclude,
@@ -859,7 +824,6 @@ export async function getMostInspiringDreams(
       take: 50,
     });
 
-    // Sort by vote count
     const sorted = stories
       .map((s) => ({
         story: s,

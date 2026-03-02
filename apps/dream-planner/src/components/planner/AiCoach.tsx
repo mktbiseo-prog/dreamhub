@@ -17,7 +17,7 @@ interface CoachMessage {
   role: "coach" | "user";
   text: string;
   suggestions?: string[];
-  type?: "stuck" | "completion" | "entry" | "chat";
+  type?: "stuck" | "completion" | "entry" | "chat" | "typing_pause";
 }
 
 const ALL_ACTIVITIES = [
@@ -106,6 +106,7 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
   const pathname = usePathname();
   const { data, store } = usePlannerStore();
   const [isOpen, setIsOpen] = useState(inline);
+  const isOpenRef = useRef(isOpen);
   const [messages, setMessages] = useState<CoachMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -134,6 +135,24 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
 
   const activityKey = `${partNumber}-${activityId}`;
 
+  // ── Stable refs for values used in timer callbacks ──
+  useEffect(() => { isOpenRef.current = isOpen; }, [isOpen]);
+
+  const activityNameRef = useRef(activityName);
+  useEffect(() => { activityNameRef.current = activityName; }, [activityName]);
+
+  const storeRef = useRef(store);
+  useEffect(() => { storeRef.current = store; }, [store]);
+
+  const partNumberRef = useRef(partNumber);
+  useEffect(() => { partNumberRef.current = partNumber; }, [partNumber]);
+
+  const activityIdRef = useRef(activityId);
+  useEffect(() => { activityIdRef.current = activityId; }, [activityId]);
+
+  const dataRef = useRef(data);
+  useEffect(() => { dataRef.current = data; }, [data]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -159,7 +178,7 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
       idleTimerRef.current = setTimeout(() => {
         // Only trigger if not already triggered for this activity and coach is closed
         if (stuckTriggeredRef.current === activityKey) return;
-        if (isOpen) return;
+        if (isOpenRef.current) return;
 
         const stuckMsg = STUCK_MESSAGES[activityId];
         if (!stuckMsg) return;
@@ -181,13 +200,13 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
         const insight: CoachInsight = {
           id: crypto.randomUUID(),
           timestamp: new Date().toISOString(),
-          partNumber,
-          activityId,
-          activityName,
+          partNumber: partNumberRef.current,
+          activityId: activityIdRef.current,
+          activityName: activityNameRef.current,
           message: stuckMsg.message,
           type: "stuck",
         };
-        store.addInsight(insight);
+        storeRef.current.addInsight(insight);
 
         // Auto-dismiss nudge after 10s
         if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
@@ -202,9 +221,9 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
     return () => {
       events.forEach((e) => document.removeEventListener(e, resetIdleTimer));
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [partNumber, activityId, activityKey, isOpen]);
+  }, [partNumber, activityId, activityKey]);
 
   // ── Typing pause detection (8s after typing → deeper question) ──
   useEffect(() => {
@@ -221,7 +240,7 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
 
       typingPauseTimerRef.current = setTimeout(() => {
         if (typingPauseTriggeredRef.current === activityKey) return;
-        if (isOpen) return;
+        if (isOpenRef.current) return;
         if (!isTypingRef.current) return;
 
         const pauseMsg = TYPING_PAUSE_MESSAGES[activityId];
@@ -235,21 +254,21 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
           role: "coach",
           text: pauseMsg.message,
           suggestions: pauseMsg.suggestions,
-          type: "stuck",
+          type: "typing_pause",
         };
 
         setPendingAutoMessage(msg);
         setNudgeMessage("A deeper question for you...");
 
         // Save insight
-        store.addInsight({
+        storeRef.current.addInsight({
           id: crypto.randomUUID(),
           timestamp: new Date().toISOString(),
-          partNumber,
-          activityId,
-          activityName,
+          partNumber: partNumberRef.current,
+          activityId: activityIdRef.current,
+          activityName: activityNameRef.current,
           message: pauseMsg.message,
-          type: "stuck",
+          type: "typing_pause",
         });
 
         if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
@@ -262,9 +281,9 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
     return () => {
       document.removeEventListener("input", handleInput);
       if (typingPauseTimerRef.current) clearTimeout(typingPauseTimerRef.current);
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [partNumber, activityId, activityKey, isOpen]);
+  }, [partNumber, activityId, activityKey]);
 
   // ── Activity completion detection ──
   useEffect(() => {
@@ -290,7 +309,7 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
           type: "completion",
         };
 
-        if (!isOpen) {
+        if (!isOpenRef.current) {
           setPendingAutoMessage(msg);
           setNudgeMessage(`${completedName} done! Tap for insights.`);
           if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
@@ -299,23 +318,23 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
           setMessages((prev) => [...prev, msg]);
         }
 
-        // Save insight
+        // Save insight — compute correct part based on completedId
+        const correctPart = completedId <= 5 ? 1 : completedId <= 10 ? 2 : completedId <= 14 ? 3 : 4;
         const insight: CoachInsight = {
           id: crypto.randomUUID(),
           timestamp: new Date().toISOString(),
-          partNumber,
+          partNumber: correctPart,
           activityId: completedId,
           activityName: completedName,
           message: completionMsg.message,
           type: "completion",
         };
-        store.addInsight(insight);
+        storeRef.current.addInsight(insight);
       }
     }
 
     prevCompletedRef.current = currentCompleted;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.completedActivities, data.part2.completedActivities, data.part3.completedActivities, data.part4.completedActivities]);
+  }, [data.completedActivities, data.part2.completedActivities, data.part3.completedActivities, data.part4.completedActivities, data]);
 
   // ── PART entry detection ──
   useEffect(() => {
@@ -335,7 +354,7 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
           type: "entry",
         };
 
-        if (!isOpen) {
+        if (!isOpenRef.current) {
           setPendingAutoMessage(msg);
           setNudgeMessage(`Welcome to PART ${partNumber}! I have tips.`);
           if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
@@ -354,11 +373,14 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
           message: entryMsg.message,
           type: "entry",
         };
-        store.addInsight(insight);
+        storeRef.current.addInsight(insight);
       }
     }
     prevPartRef.current = partNumber;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    return () => {
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+    };
   }, [partNumber]);
 
   const sendToApi = useCallback(async (userMessage: string, history: CoachMessage[]) => {
@@ -367,15 +389,16 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
       .slice(-6)
       .map(m => ({ role: m.role, text: m.text }));
 
-    const context = getActivityContext(partNumber, activityId, data);
+    const currentData = dataRef.current;
+    const context = getActivityContext(partNumberRef.current, activityIdRef.current, currentData);
 
     const body: CoachRequest = {
       userMessage,
-      activityId,
-      activityName,
-      partNumber,
-      userName: data.userName || undefined,
-      dreamStatement: data.dreamStatement || undefined,
+      activityId: activityIdRef.current,
+      activityName: activityNameRef.current,
+      partNumber: partNumberRef.current,
+      userName: currentData.userName || undefined,
+      dreamStatement: currentData.dreamStatement || undefined,
       context,
       chatHistory,
     };
@@ -389,7 +412,7 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
     if (!res.ok) throw new Error("API error");
 
     return (await res.json()) as CoachResponse;
-  }, [partNumber, activityId, activityName, data]);
+  }, []);
 
   const handleOpen = useCallback(async () => {
     setIsOpen(true);
@@ -458,12 +481,12 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
       setMessages((prev) => [...prev, coachMsg]);
 
       // Save chat insight
-      store.addInsight({
+      storeRef.current.addInsight({
         id: crypto.randomUUID(),
         timestamp: new Date().toISOString(),
-        partNumber,
-        activityId,
-        activityName,
+        partNumber: partNumberRef.current,
+        activityId: activityIdRef.current,
+        activityName: activityNameRef.current,
         message: response.message,
         type: "chat",
       });
@@ -477,7 +500,7 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
     } finally {
       setIsLoading(false);
     }
-  }, [input, isLoading, messages, sendToApi, store, partNumber, activityId, activityName]);
+  }, [input, isLoading, messages, sendToApi]);
 
   const handleSuggestionClick = useCallback(async (suggestion: string) => {
     if (isLoading) return;
@@ -738,11 +761,15 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
                     <span className={cn(
                       "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
                       msg.type === "stuck" && "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
+                      msg.type === "typing_pause" && "bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-300",
                       msg.type === "completion" && "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
                       msg.type === "entry" && "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
                     )}>
                       {msg.type === "stuck" && (
                         <><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg> Nudge</>
+                      )}
+                      {msg.type === "typing_pause" && (
+                        <><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><path d="M9 12h6"/></svg> Deeper Question</>
                       )}
                       {msg.type === "completion" && (
                         <><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg> Completed!</>
@@ -757,8 +784,8 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
                   className={cn(
                     "max-w-[85%] rounded-[12px] px-3 py-2 text-sm",
                     msg.role === "coach"
-                      ? "mr-auto bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                      : "ml-auto bg-brand-500 text-white"
+                      ? "mr-auto bg-[#FFF3ED] text-gray-700 dark:bg-orange-950/30 dark:text-gray-300"
+                      : "ml-auto bg-[#FF6B35] text-white"
                   )}
                 >
                   {msg.text}
@@ -784,10 +811,10 @@ export function AiCoach({ inline = false }: { inline?: boolean }) {
 
             {/* Typing indicator */}
             {isLoading && (
-              <div className="mr-auto flex max-w-[85%] items-center gap-1 rounded-[12px] bg-gray-100 px-4 py-3 dark:bg-gray-800">
-                <div className="h-2 w-2 animate-bounce rounded-full bg-gray-400 [animation-delay:0ms]" />
-                <div className="h-2 w-2 animate-bounce rounded-full bg-gray-400 [animation-delay:150ms]" />
-                <div className="h-2 w-2 animate-bounce rounded-full bg-gray-400 [animation-delay:300ms]" />
+              <div className="mr-auto flex max-w-[85%] items-center gap-1 rounded-[12px] bg-[#FFF3ED] px-4 py-3 dark:bg-orange-950/30">
+                <div className="h-2 w-2 animate-bounce rounded-full bg-orange-400 [animation-delay:0ms]" />
+                <div className="h-2 w-2 animate-bounce rounded-full bg-orange-400 [animation-delay:150ms]" />
+                <div className="h-2 w-2 animate-bounce rounded-full bg-orange-400 [animation-delay:300ms]" />
               </div>
             )}
 

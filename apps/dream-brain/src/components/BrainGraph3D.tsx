@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -359,6 +359,9 @@ interface BrainGraph3DProps {
   connections: ConnectionData[];
 }
 
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 export function BrainGraph3D({ thoughts, connections }: BrainGraph3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -370,6 +373,15 @@ export function BrainGraph3D({ thoughts, connections }: BrainGraph3DProps) {
       router.push(`/thoughts/${id}`);
     },
     [router]
+  );
+
+  const dataKey = useMemo(
+    () =>
+      JSON.stringify({
+        thoughts: thoughts.map((t) => t.id),
+        connections: connections.map((c) => `${c.sourceId}-${c.targetId}`),
+      }),
+    [thoughts, connections]
   );
 
   useEffect(() => {
@@ -918,7 +930,7 @@ export function BrainGraph3D({ thoughts, connections }: BrainGraph3DProps) {
       cleanup();
       cleanupRef.current = null;
     };
-  }, [thoughts, connections, handleNodeClick]);
+  }, [thoughts, connections, handleNodeClick, dataKey]);
 
   if (thoughts.length === 0) {
     return (

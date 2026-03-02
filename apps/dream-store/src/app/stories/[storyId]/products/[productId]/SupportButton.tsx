@@ -30,15 +30,24 @@ export function SupportButton({
         }),
       });
 
+      // Bug 46 fix: check res.ok before parsing JSON
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ error: "Request failed" }));
+        throw new Error(errorData.error || "Something went wrong");
+      }
+
       const data = await res.json();
 
+      // Bug 34 fix: handle both Stripe URL and demo mode responses
       if (data.url) {
         window.location.href = data.url;
+      } else if (data.demo) {
+        window.location.href = "/checkout/success";
       } else {
         alert(data.message || "Checkout is not available yet. Stripe keys are not configured.");
       }
-    } catch {
-      alert("Something went wrong. Please try again.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }

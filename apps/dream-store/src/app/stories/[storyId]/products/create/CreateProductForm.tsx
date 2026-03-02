@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { useState, useRef, useEffect, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   Button,
   Input,
@@ -23,6 +24,7 @@ interface CreateProductFormProps {
 const PRODUCT_CATEGORIES = CATEGORIES.filter((c) => c !== "All");
 
 export function CreateProductForm({ storyId }: CreateProductFormProps) {
+  const router = useRouter();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
@@ -34,20 +36,26 @@ export function CreateProductForm({ storyId }: CreateProductFormProps) {
   const [isPending, startTransition] = useTransition();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Bug 32 fix: track previews in a ref for cleanup on unmount
+  const imagePreviewsRef = useRef<string[]>([]);
+
+  // Keep ref in sync with state
+  useEffect(() => {
+    imagePreviewsRef.current = imagePreviews;
+  }, [imagePreviews]);
+
+  // Bug 32 fix: cleanup Object URLs on unmount
+  useEffect(() => {
+    return () => {
+      imagePreviewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   function handleImagesChange(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    const totalImages = imageFiles.length + files.length;
-    if (totalImages > 5) {
-      setErrors((prev) => ({
-        ...prev,
-        images: "Maximum 5 images allowed",
-      }));
-      return;
-    }
-
+    // Bug 37 fix: filter invalid files BEFORE the count check
     const validFiles = files.filter((f) => {
       if (!f.type.startsWith("image/")) return false;
       if (f.size > 5 * 1024 * 1024) return false;
@@ -67,9 +75,23 @@ export function CreateProductForm({ storyId }: CreateProductFormProps) {
       });
     }
 
+    const totalImages = imageFiles.length + validFiles.length;
+    if (totalImages > 5) {
+      setErrors((prev) => ({
+        ...prev,
+        images: "Maximum 5 images allowed",
+      }));
+      // Bug 38 fix: reset file input
+      e.target.value = "";
+      return;
+    }
+
     const newPreviews = validFiles.map((f) => URL.createObjectURL(f));
     setImageFiles((prev) => [...prev, ...validFiles]);
     setImagePreviews((prev) => [...prev, ...newPreviews]);
+
+    // Bug 38 fix: reset file input so the same file can be selected again
+    e.target.value = "";
   }
 
   function removeImage(index: number) {
@@ -102,7 +124,9 @@ export function CreateProductForm({ storyId }: CreateProductFormProps) {
 
     startTransition(async () => {
       try {
-        await createProduct(storyId, result.data);
+        // Bug 2 fix: server action now returns { productId } instead of redirecting
+        const res = await createProduct(storyId, result.data);
+        router.push(`/stories/${storyId}/products/${res.productId}`);
       } catch (err) {
         setErrors({
           _form:

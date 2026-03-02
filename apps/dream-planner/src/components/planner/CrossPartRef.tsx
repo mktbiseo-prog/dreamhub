@@ -81,7 +81,7 @@ function getReferences(data: ReturnType<typeof usePlannerStore>["data"], context
   if (context === "proposal" || context === "hypothesis" || context === "mvp" || context === "value_ladder") {
     // PART 1 → PART 3 references
     if (data.skills.length > 0) {
-      const topSkills = data.skills
+      const topSkills = [...data.skills]
         .sort((a, b) => b.proficiency - a.proficiency)
         .slice(0, 5)
         .map((s) => s.name);

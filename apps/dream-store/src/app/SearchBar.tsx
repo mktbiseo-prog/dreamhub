@@ -63,6 +63,9 @@ export function SearchBar() {
       params.delete("q");
     }
     params.delete("category");
+    // Bug 49 fix: also clear type and stage filters when searching
+    params.delete("type");
+    params.delete("stage");
     startTransition(() => {
       router.push(`/?${params.toString()}`);
     });

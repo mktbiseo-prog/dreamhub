@@ -49,6 +49,7 @@ export interface Supporter {
   avatar: string;
   supportedAt: string;
   amount: number;
+  orderCount: number;
 }
 
 export interface DreamUpdateView {
@@ -118,6 +119,16 @@ export const PRODUCT_TYPES = [
 
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 
+/**
+ * CREATOR_STAGES — filter display values.
+ * Stored values in DreamStory.creatorStage are lowercase: "early", "growing", "established".
+ * The stageMap in stories/[storyId]/page.tsx handles the conversion:
+ *   "early" → "Early Dreamer"
+ *   "growing" → "Growing Creator"
+ *   "established" → "Established Creator"
+ * These filter constants use slightly different labels ("Growing" vs "Growing Creator")
+ * because they are shorter labels meant for filter pills, not profile display.
+ */
 export const CREATOR_STAGES = [
   "All Stages",
   "Early Dreamer",
@@ -130,11 +141,10 @@ export type CreatorStage = (typeof CREATOR_STAGES)[number];
 // Badge helpers
 export type SupporterBadge = "Founding Supporter" | "10x Supporter" | "Early Dreamer";
 
-export function getSupporterBadge(orderCount: number, supportedAt: string): SupporterBadge | null {
+export function getSupporterBadge(orderCount: number, supportedAt: string, storyCreatedAt: string): SupporterBadge | null {
   if (orderCount >= 10) return "10x Supporter";
-  // Supported within 30 days of story creation
-  const daysSince = (Date.now() - new Date(supportedAt).getTime()) / (1000 * 60 * 60 * 24);
-  if (daysSince > 300) return "Founding Supporter";
+  const daysSinceCreation = (new Date(supportedAt).getTime() - new Date(storyCreatedAt).getTime()) / (1000 * 60 * 60 * 24);
+  if (daysSinceCreation <= 30) return "Founding Supporter";
   if (orderCount >= 1) return "Early Dreamer";
   return null;
 }

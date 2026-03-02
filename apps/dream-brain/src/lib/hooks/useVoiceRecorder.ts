@@ -44,6 +44,7 @@ export function useVoiceRecorder(): VoiceRecorderState & VoiceRecorderActions {
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const durationRef = useRef(0);
 
   const stopAllTracks = useCallback(() => {
     if (streamRef.current) {
@@ -94,17 +95,20 @@ export function useVoiceRecorder(): VoiceRecorderState & VoiceRecorderActions {
       };
 
       recorder.start(1000); // chunks every 1s
+      durationRef.current = 0;
 
       timerRef.current = setInterval(() => {
-        setState((s) => {
-          const next = s.duration + 1;
-          if (next >= MAX_DURATION) {
-            mediaRecorderRef.current?.stop();
-            stopAllTracks();
-            return { ...s, duration: next };
-          }
-          return { ...s, duration: next };
-        });
+        const newDuration = durationRef.current + 1;
+        durationRef.current = newDuration;
+        if (newDuration >= MAX_DURATION) {
+          clearTimer();
+          mediaRecorderRef.current?.stop();
+          stopAllTracks();
+        }
+        setState((s) => ({
+          ...s,
+          duration: newDuration,
+        }));
       }, 1000);
 
       setState((s) => ({ ...s, isRecording: true, isPaused: false }));
@@ -136,24 +140,28 @@ export function useVoiceRecorder(): VoiceRecorderState & VoiceRecorderActions {
   const resume = useCallback(() => {
     if (mediaRecorderRef.current?.state === "paused") {
       mediaRecorderRef.current.resume();
+      clearTimer();
       timerRef.current = setInterval(() => {
-        setState((s) => {
-          const next = s.duration + 1;
-          if (next >= MAX_DURATION) {
-            mediaRecorderRef.current?.stop();
-            stopAllTracks();
-            return { ...s, duration: next };
-          }
-          return { ...s, duration: next };
-        });
+        const newDuration = durationRef.current + 1;
+        durationRef.current = newDuration;
+        if (newDuration >= MAX_DURATION) {
+          clearTimer();
+          mediaRecorderRef.current?.stop();
+          stopAllTracks();
+        }
+        setState((s) => ({
+          ...s,
+          duration: newDuration,
+        }));
       }, 1000);
       setState((s) => ({ ...s, isPaused: false }));
     }
-  }, [stopAllTracks]);
+  }, [stopAllTracks, clearTimer]);
 
   const reset = useCallback(() => {
     stop();
     chunksRef.current = [];
+    durationRef.current = 0;
     setState({
       isRecording: false,
       isPaused: false,

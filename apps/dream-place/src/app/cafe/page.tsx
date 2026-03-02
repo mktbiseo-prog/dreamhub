@@ -52,7 +52,7 @@ export default function CafePage() {
       {/* Header with connection status */}
       <div className="flex items-center justify-between">
         <CafeStatusBanner cafe={currentCafe} />
-        <ConnectionStatus status={connectionStatus} />
+        <ConnectionStatus status={connectionStatus} onReconnect={() => window.location.reload()} />
       </div>
 
       <CheckInButton />

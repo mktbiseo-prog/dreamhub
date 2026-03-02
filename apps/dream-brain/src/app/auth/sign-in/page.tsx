@@ -26,6 +26,7 @@ export default function SignInPage() {
     } catch (err) {
       console.error("Google sign-in error:", err);
       setError("Google sign-in failed. Please try again.");
+    } finally {
       setIsLoading(false);
     }
   }

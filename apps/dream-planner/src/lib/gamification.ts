@@ -126,9 +126,9 @@ export function getHighestTitle(data: {
   const part3Done = [11, 12, 13, 14].every((id) => data.part3.completedActivities.includes(id));
   const part4Done = [15, 16, 17, 18, 19, 20].every((id) => data.part4.completedActivities.includes(id));
 
-  if (part4Done) return TITLES[3];
-  if (part3Done) return TITLES[2];
-  if (part2Done) return TITLES[1];
+  if (part1Done && part2Done && part3Done && part4Done) return TITLES[3];
+  if (part1Done && part2Done && part3Done) return TITLES[2];
+  if (part1Done && part2Done) return TITLES[1];
   if (part1Done) return TITLES[0];
   return null;
 }

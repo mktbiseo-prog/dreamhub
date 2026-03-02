@@ -157,7 +157,8 @@ export async function fetchThoughtById(id: string): Promise<ThoughtData | null> 
     return found || null;
   }
 
-  const thought = await prisma.thought.findUnique({ where: { id } });
+  const userId = await getCurrentUserId();
+  const thought = await prisma.thought.findUnique({ where: { id, userId } });
   if (!thought) return null;
   return dbThoughtToData(thought);
 }
@@ -166,6 +167,11 @@ export async function fetchRelatedThoughts(thoughtId: string): Promise<RelatedTh
   if (!(await isDbAvailable())) {
     return getMockRelated(thoughtId);
   }
+
+  // Verify the source thought belongs to the current user
+  const userId = await getCurrentUserId();
+  const sourceThought = await prisma.thought.findUnique({ where: { id: thoughtId, userId } });
+  if (!sourceThought) return [];
 
   const connections = await prisma.thoughtConnection.findMany({
     where: { sourceThoughtId: thoughtId },
@@ -229,7 +235,7 @@ export async function fetchInsight(periodType: "weekly" | "monthly"): Promise<In
     // Use mock thoughts to generate insight
     return generateInsight(mockThoughts.map((t) => ({
       category: t.category.toUpperCase(),
-      emotion: t.emotion,
+      emotion: t.emotion || "calm",
       keywords: t.keywords,
       tags: t.tags,
       importance: t.importance,
@@ -241,15 +247,19 @@ export async function fetchInsight(periodType: "weekly" | "monthly"): Promise<In
 
   const userId = await getCurrentUserId();
 
-  // Calculate period boundaries
+  // Calculate period boundaries using UTC
   const now = new Date();
   const periodStart = new Date(now);
   if (periodType === "weekly") {
-    periodStart.setDate(now.getDate() - 7);
+    // Normalize to Monday of the current week (UTC)
+    const dayOfWeek = periodStart.getUTCDay(); // 0=Sun, 1=Mon, ...
+    const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    periodStart.setUTCDate(periodStart.getUTCDate() - daysToMonday);
   } else {
-    periodStart.setMonth(now.getMonth() - 1);
+    // Normalize to the 1st of the current month (UTC)
+    periodStart.setUTCDate(1);
   }
-  periodStart.setHours(0, 0, 0, 0);
+  periodStart.setUTCHours(0, 0, 0, 0);
 
   // Check cache
   const cached = await prisma.insightReport.findUnique({
@@ -269,8 +279,6 @@ export async function fetchInsight(periodType: "weekly" | "monthly"): Promise<In
     if (age < ttlMs) {
       return cached.content as unknown as InsightData;
     }
-    // Stale — delete and regenerate
-    await prisma.insightReport.delete({ where: { id: cached.id } });
   }
 
   // Fetch thoughts for the period
@@ -296,9 +304,21 @@ export async function fetchInsight(periodType: "weekly" | "monthly"): Promise<In
 
   const insight = await generateInsight(thoughtInputs, periodType);
 
-  // Cache the result
-  await prisma.insightReport.create({
-    data: {
+  // Cache the result using upsert to avoid race conditions
+  await prisma.insightReport.upsert({
+    where: {
+      userId_periodType_periodStart: {
+        userId,
+        periodType,
+        periodStart,
+      },
+    },
+    update: {
+      periodEnd: now,
+      content: JSON.parse(JSON.stringify(insight)),
+      createdAt: now,
+    },
+    create: {
       userId,
       periodType,
       periodStart,

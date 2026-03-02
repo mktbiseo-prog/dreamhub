@@ -10,13 +10,14 @@ export function Part2Reflection() {
   const { data, store } = usePlannerStore();
   const answers = data.part2.reflectionAnswers;
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isComplete, setIsComplete] = useState(false);
+  const [isComplete, setIsComplete] = useState(data.part2.reflectionCompleted);
 
   const handleNext = () => {
     if (currentIndex < PART2_REFLECTION_QUESTIONS.length - 1) {
       setCurrentIndex(currentIndex + 1);
     } else {
       setIsComplete(true);
+      store.setPart2Data({ reflectionCompleted: true });
     }
   };
 

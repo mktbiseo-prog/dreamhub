@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useDreamStore } from "@/store/useDreamStore";
 import { CITY_COORDS } from "@/components/globe/DreamGlobe";
 
@@ -13,6 +13,7 @@ const DreamGlobe = dynamic(
 );
 
 export default function GlobePage() {
+  const router = useRouter();
   const discoverFeed = useDreamStore((s) => s.discoverFeed);
   const matches = useDreamStore((s) => s.matches);
   const currentUser = useDreamStore((s) => s.currentUser);
@@ -76,8 +77,9 @@ export default function GlobePage() {
     <div className="relative h-[calc(100vh-4rem)] overflow-hidden bg-neutral-950">
       {/* Back button */}
       <div className="absolute left-4 top-4 z-10">
-        <Link
-          href="/explore"
+        <button
+          type="button"
+          onClick={() => router.back()}
           className="flex items-center gap-1 rounded-full bg-neutral-900/80 px-3 py-1.5 text-sm text-neutral-300 backdrop-blur-sm hover:bg-neutral-800"
         >
           <svg
@@ -94,7 +96,7 @@ export default function GlobePage() {
             />
           </svg>
           Back
-        </Link>
+        </button>
       </div>
 
       {/* Globe */}

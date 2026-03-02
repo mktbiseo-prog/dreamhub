@@ -143,6 +143,7 @@ export interface Part2Data {
   marketScan: MarketScanData;
   whyWhatBridge: WhyWhatBridgeData;
   reflectionAnswers: string[];
+  reflectionCompleted: boolean;
 }
 
 export const DEFAULT_PART2_DATA: Part2Data = {
@@ -171,4 +172,5 @@ export const DEFAULT_PART2_DATA: Part2Data = {
     selectionReason: "",
   },
   reflectionAnswers: PART2_REFLECTION_QUESTIONS.map(() => ""),
+  reflectionCompleted: false,
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
 import Link from "next/link";
 
@@ -10,6 +11,10 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    console.error("Dream Brain error:", error);
+  }, [error]);
+
   return (
     <div className="flex min-h-screen items-center justify-center px-5">
       <div className="w-full max-w-md rounded-2xl border border-white/[0.06] bg-white/[0.03] p-8 text-center">

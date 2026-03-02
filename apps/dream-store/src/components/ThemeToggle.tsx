@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 export function ThemeToggle() {
   const [dark, setDark] = useState(false);
+  // Bug 6 fix: add mounted state to prevent hydration mismatch / FOUC
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const stored = localStorage.getItem("theme");
@@ -13,6 +15,7 @@ export function ThemeToggle() {
     const isDark = stored === "dark" || (!stored && prefersDark);
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
+    setMounted(true);
   }, []);
 
   function toggle() {
@@ -21,6 +24,9 @@ export function ThemeToggle() {
     document.documentElement.classList.toggle("dark", next);
     localStorage.setItem("theme", next ? "dark" : "light");
   }
+
+  // Show a placeholder with the same dimensions to prevent layout shift
+  if (!mounted) return <div className="h-9 w-9" />;
 
   return (
     <button

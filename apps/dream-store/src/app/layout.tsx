@@ -31,6 +31,18 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${plusJakarta.variable} ${inter.className}`} suppressHydrationWarning>
+      <head>
+        {/* Bug 6 fix: inline script to set dark class before paint to prevent FOUC */}
+        <script dangerouslySetInnerHTML={{ __html: `
+  try {
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch(e) {}
+` }} />
+      </head>
       <body className="min-h-screen antialiased">
         <Providers>
           <LanguageSelector />

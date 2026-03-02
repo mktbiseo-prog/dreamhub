@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { X, Send, Sparkles } from "lucide-react";
 import { cn } from "@dreamhub/design-system";
@@ -28,6 +28,16 @@ export function CaptureModal({ open, onClose }: CaptureModalProps) {
     }
   }, [open]);
 
+  // Close on Escape key
+  useEffect(() => {
+    if (!open) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isSubmitting) onClose();
+    };
+    document.addEventListener("keydown", handleEsc);
+    return () => document.removeEventListener("keydown", handleEsc);
+  }, [open, isSubmitting, onClose]);
+
   if (!open) return null;
 
   async function handleSubmit() {
@@ -53,11 +63,11 @@ export function CaptureModal({ open, onClose }: CaptureModalProps) {
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={isSubmitting ? undefined : onClose}
       />
 
       {/* Modal — bottom sheet on mobile, centered on desktop */}
-      <div className="relative w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-white/10 bg-[#132039] p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" className="relative w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-white/10 bg-[#132039] p-6 shadow-2xl">
         {/* Header */}
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -69,6 +79,7 @@ export function CaptureModal({ open, onClose }: CaptureModalProps) {
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/10"
           >
             <X className="h-4 w-4 text-gray-400" />

@@ -41,6 +41,16 @@ export const dreamProfileSchema = z.object({
     .string()
     .min(10, "Bio must be at least 10 characters")
     .max(500, "Bio must be under 500 characters"),
+  commitmentLevel: z
+    .enum(["full-time", "part-time", "weekends", "flexible"])
+    .optional(),
+  experienceLevel: z
+    .enum(["student", "early-career", "mid-career", "senior", "executive"])
+    .optional(),
+  interests: z
+    .array(z.string())
+    .max(20, "Maximum 20 interests")
+    .optional(),
 });
 
 export type DreamProfileInput = z.infer<typeof dreamProfileSchema>;

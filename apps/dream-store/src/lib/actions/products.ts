@@ -21,7 +21,12 @@ export async function createProduct(
     isDigital?: boolean;
   }
 ) {
-  const parsed = createProductSchema.parse(input);
+  const result = createProductSchema.safeParse(input);
+  if (!result.success) {
+    throw new Error(result.error.issues.map(i => i.message).join(", "));
+  }
+  const parsed = result.data;
+
   const userId = await getCurrentUserId();
 
   const story = await prisma.dreamStory.findUnique({
@@ -49,7 +54,7 @@ export async function createProduct(
   });
 
   revalidatePath(`/stories/${storyId}`);
-  redirect(`/stories/${storyId}/products/${product.id}`);
+  return { productId: product.id };
 }
 
 export async function updateProduct(

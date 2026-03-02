@@ -78,43 +78,43 @@ export function Part2Shell() {
         </div>
 
         {/* Mobile indicator */}
-        <div className="mb-4 flex items-center gap-2 overflow-x-auto lg:hidden">
-          {PART2_ACTIVITIES.map((a) => (
+        <div className="min-w-0 flex-1">
+          <div className="mb-4 flex items-center gap-2 overflow-x-auto lg:hidden">
+            {PART2_ACTIVITIES.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => handleSelect(a.id)}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all ${
+                  p2.currentActivity === a.id
+                    ? "text-white"
+                    : completedSet.has(a.id)
+                      ? "text-white opacity-60"
+                      : "bg-gray-200 text-gray-500 dark:bg-gray-700"
+                }`}
+                style={{
+                  backgroundColor: p2.currentActivity === a.id || completedSet.has(a.id) ? PART_COLOR : undefined,
+                }}
+              >
+                {completedSet.has(a.id) ? "\u2713" : a.id}
+              </button>
+            ))}
             <button
-              key={a.id}
               type="button"
-              onClick={() => handleSelect(a.id)}
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all ${
-                p2.currentActivity === a.id
+              onClick={() => handleSelect(0)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
+                p2.currentActivity === 0
                   ? "text-white"
-                  : completedSet.has(a.id)
-                    ? "text-white opacity-60"
-                    : "bg-gray-200 text-gray-500 dark:bg-gray-700"
+                  : "bg-gray-200 text-gray-500 dark:bg-gray-700"
               }`}
               style={{
-                backgroundColor: p2.currentActivity === a.id || completedSet.has(a.id) ? PART_COLOR : undefined,
+                backgroundColor: p2.currentActivity === 0 ? PART_COLOR : undefined,
               }}
             >
-              {completedSet.has(a.id) ? "\u2713" : a.id}
+              Reflect
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => handleSelect(0)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
-              p2.currentActivity === 0
-                ? "text-white"
-                : "bg-gray-200 text-gray-500 dark:bg-gray-700"
-            }`}
-            style={{
-              backgroundColor: p2.currentActivity === 0 ? PART_COLOR : undefined,
-            }}
-          >
-            Reflect
-          </button>
-        </div>
+          </div>
 
-        <div className="min-w-0 flex-1">
           {/* Cross-Part Reference from PART 1 */}
           {p2.currentActivity !== 0 && <CrossPartReference activityId={p2.currentActivity} />}
 

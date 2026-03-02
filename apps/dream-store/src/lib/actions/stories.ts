@@ -18,7 +18,12 @@ export async function createDreamStory(input: {
   status?: "ACTIVE" | "PREVIEW";
   milestones: { title: string; targetDate: string }[];
 }) {
-  const parsed = createDreamStorySchema.parse(input);
+  const result = createDreamStorySchema.safeParse(input);
+  if (!result.success) {
+    throw new Error(result.error.issues.map(i => i.message).join(", "));
+  }
+  const parsed = result.data;
+
   const userId = await getCurrentUserId();
 
   const story = await prisma.dreamStory.create({
@@ -46,7 +51,7 @@ export async function createDreamStory(input: {
   });
 
   revalidatePath("/");
-  redirect(`/stories/${story.id}`);
+  return { storyId: story.id };
 }
 
 export async function launchDreamStory(storyId: string) {

@@ -179,7 +179,8 @@ export function computeAvailabilityOverlap(
       const match = tz.match(/UTC([+-]?\d+(?::?\d+)?)/i);
       if (!match) return 0;
       const parts = match[1].replace(":", ".").split(".");
-      return parseFloat(parts[0]) + (parts[1] ? parseFloat(parts[1]) / 60 : 0);
+      const sign = parseFloat(parts[0]) < 0 ? -1 : 1;
+      return parseFloat(parts[0]) + (parts[1] ? sign * parseFloat(parts[1]) / 60 : 0);
     };
     const diff = Math.abs(parseOffset(tzA) - parseOffset(tzB));
     if (diff <= 3) tzScore = 1.0;

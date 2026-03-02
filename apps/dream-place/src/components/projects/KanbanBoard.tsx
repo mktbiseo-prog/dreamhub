@@ -123,7 +123,9 @@ function TaskCard({
   };
 
   const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
-  const isDueSoon = task.dueDate && new Date(task.dueDate).getTime() - Date.now() < 3 * 24 * 3600000;
+  const dueMs = task.dueDate ? new Date(task.dueDate).getTime() - Date.now() : null;
+  const isOverdue = dueMs !== null && dueMs < 0;
+  const isDueSoon = dueMs !== null && !isOverdue && dueMs < 3 * 24 * 3600000;
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
@@ -171,8 +173,9 @@ function TaskCard({
           {task.dueDate && (
             <span className={cn(
               "text-[10px]",
-              isDueSoon ? "font-medium text-red-500" : "text-neutral-400"
+              isOverdue ? "font-bold text-red-600" : isDueSoon ? "font-medium text-amber-500" : "text-neutral-400"
             )}>
+              {isOverdue && "Overdue: "}
               {new Date(task.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             </span>
           )}

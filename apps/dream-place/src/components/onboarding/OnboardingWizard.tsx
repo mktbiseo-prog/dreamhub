@@ -86,21 +86,28 @@ export function OnboardingWizard() {
     // Save to store
     completeOnboarding(formData);
 
-    // Submit to API
-    await fetch("/api/dream-profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        dreamStatement: formData.dreamStatement,
-        intent: formData.intent,
-        skillsOffered: formData.skillsOffered,
-        skillsNeeded: formData.skillsNeeded,
-        workStyle: formData.workStyle,
-        location: formData.location,
-        preferences: formData.preferences,
-        bio: formData.bio,
-      }),
-    });
+    // Submit to API — navigate regardless of success/failure
+    try {
+      await fetch("/api/dream-profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dreamStatement: formData.dreamStatement,
+          intent: formData.intent,
+          skillsOffered: formData.skillsOffered,
+          skillsNeeded: formData.skillsNeeded,
+          workStyle: formData.workStyle,
+          location: formData.location,
+          preferences: formData.preferences,
+          bio: formData.bio,
+          dreamHeadline: formData.dreamHeadline,
+          dreamCategory: formData.dreamCategory,
+          enrichedInterests: formData.enrichedInterests,
+        }),
+      });
+    } catch {
+      // API submission failed — profile is already saved to local store
+    }
 
     // Navigate to first match preview
     router.push("/onboarding/complete");

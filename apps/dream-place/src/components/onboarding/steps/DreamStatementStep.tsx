@@ -45,9 +45,10 @@ export function DreamStatementStep({
   function applyEnrichment() {
     if (!enrichResult) return;
     onChange({
-      // Store enrichment in the statement step — will be picked up by the wizard on submit
+      dreamHeadline: enrichResult.headline,
+      dreamCategory: enrichResult.category,
+      enrichedInterests: enrichResult.interests,
     });
-    // The enrichment result will be sent along with the profile data
   }
 
   return (

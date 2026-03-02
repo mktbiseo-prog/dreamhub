@@ -28,6 +28,7 @@ const STAGE_OPTIONS: { value: ProjectStage | "all"; label: string }[] = [
   { value: "TEAM_FORMATION", label: "Team Building" },
   { value: "ACTIVE_DEVELOPMENT", label: "Active" },
   { value: "LAUNCH", label: "Launching" },
+  { value: "COMPLETE", label: "Complete" },
 ];
 
 const REMOTE_OPTIONS = ["", "remote", "hybrid", "local"];

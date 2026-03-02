@@ -265,6 +265,10 @@ function computeMatchScores(
   dreamScore: number;
   skillScore: number;
   valueScore: number;
+  workStyleScore: number;
+  locationScore: number;
+  experienceScore: number;
+  availabilityScore: number;
   complementarySkills: string[];
   sharedInterests: string[];
 } {
@@ -298,6 +302,43 @@ function computeMatchScores(
   );
   const dreamScore = Math.min(commonWords.length / 15, 1);
 
+  // Work style complementarity: difference across dimensions means complementary
+  let workStyleScore = 0.5;
+  if (me.workStyle && other.workStyle) {
+    const dims: (keyof typeof me.workStyle)[] = ["ideation", "execution", "people", "thinking", "action"];
+    const totalCoverage = dims.reduce((sum, d) => {
+      return sum + Math.max(me.workStyle![d], other.workStyle![d]);
+    }, 0);
+    workStyleScore = Math.min(totalCoverage / (dims.length * 100), 1);
+  }
+
+  // Location score: same timezone = high, otherwise scale by difference
+  let locationScore = 0.5;
+  if (me.preferences?.timezone && other.preferences?.timezone) {
+    const parseOffset = (tz: string) => {
+      const match = tz.match(/UTC([+-]?\d+(?::\d+)?)/);
+      if (!match) return 0;
+      const parts = match[1].split(":");
+      return parseFloat(parts[0]) + (parts[1] ? parseFloat(parts[1]) / 60 : 0);
+    };
+    const diff = Math.abs(parseOffset(me.preferences.timezone) - parseOffset(other.preferences.timezone));
+    locationScore = Math.max(0, 1 - diff / 12);
+  }
+
+  // Experience score: complementary levels are good (mentor/mentee), same level is ok
+  const expLevels: Record<string, number> = { "early-career": 1, "mid-career": 2, "senior": 3 };
+  const myExp = expLevels[me.experienceLevel] ?? 2;
+  const otherExp = expLevels[other.experienceLevel] ?? 2;
+  const expDiff = Math.abs(myExp - otherExp);
+  const experienceScore = expDiff === 0 ? 0.7 : expDiff === 1 ? 0.9 : 0.6;
+
+  // Availability score: same commitment = high
+  const commitLevels: Record<string, number> = { "weekends": 1, "part-time": 2, "full-time": 3 };
+  const myCommit = commitLevels[me.commitmentLevel] ?? 2;
+  const otherCommit = commitLevels[other.commitmentLevel] ?? 2;
+  const commitDiff = Math.abs(myCommit - otherCommit);
+  const availabilityScore = commitDiff === 0 ? 0.95 : commitDiff === 1 ? 0.7 : 0.4;
+
   // Weighted score
   const weightedScore =
     dreamScore * 0.4 + skillScore * 0.35 + valueScore * 0.25;
@@ -308,6 +349,10 @@ function computeMatchScores(
     dreamScore: Math.round(dreamScore * 100),
     skillScore: Math.round(skillScore * 100),
     valueScore: Math.round(valueScore * 100),
+    workStyleScore: Math.round(workStyleScore * 100),
+    locationScore: Math.round(locationScore * 100),
+    experienceScore: Math.round(experienceScore * 100),
+    availabilityScore: Math.round(availabilityScore * 100),
     complementarySkills,
     sharedInterests,
   };

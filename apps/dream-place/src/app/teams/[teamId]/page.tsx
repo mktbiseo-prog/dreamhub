@@ -8,7 +8,6 @@ import { MemberList } from "@/components/teams/MemberList";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { TeamCheckInSection } from "@/components/teams/TeamCheckIn";
 import { useDreamStore } from "@/store/useDreamStore";
-import { MOCK_TEAMS, MOCK_PROJECTS } from "@/data/mockTeams";
 import type { TeamFormationStage } from "@/types";
 
 const FORMATION_STAGES: { stage: TeamFormationStage; label: string; color: string }[] = [
@@ -29,11 +28,9 @@ export default function TeamDetailPage({
   const teamCheckIns = useDreamStore((s) => s.teamCheckIns);
   const addTeamCheckIn = useDreamStore((s) => s.addTeamCheckIn);
 
-  const team =
-    storeTeams.find((t) => t.id === teamId) ??
-    MOCK_TEAMS.find((t) => t.id === teamId);
+  const team = storeTeams.find((t) => t.id === teamId);
 
-  const projects = (storeProjects.length > 0 ? storeProjects : MOCK_PROJECTS).filter(
+  const projects = storeProjects.filter(
     (p) => p.teamId === teamId
   );
 

@@ -33,12 +33,27 @@ export function DreamGlobe({ points, arcs = [] }: DreamGlobeProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [Globe, setGlobe] = useState<any>(null);
+  const [dimensions, setDimensions] = useState({
+    width: typeof window !== "undefined" ? window.innerWidth : 800,
+    height: typeof window !== "undefined" ? window.innerHeight - 64 : 600,
+  });
 
   useEffect(() => {
     // Dynamically import react-globe.gl (it uses Three.js which needs client-side only)
     import("react-globe.gl").then((mod) => {
       setGlobe(() => mod.default);
     });
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setDimensions({
+        width: window.innerWidth,
+        height: window.innerHeight - 64,
+      });
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   if (!Globe) {
@@ -94,8 +109,8 @@ export function DreamGlobe({ points, arcs = [] }: DreamGlobeProps) {
       arcStroke={0.5}
       atmosphereColor="#8b5cf6"
       atmosphereAltitude={0.25}
-      width={typeof window !== "undefined" ? window.innerWidth : 800}
-      height={typeof window !== "undefined" ? window.innerHeight - 64 : 600}
+      width={dimensions.width}
+      height={dimensions.height}
     />
   );
 }

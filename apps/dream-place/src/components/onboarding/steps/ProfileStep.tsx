@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Input } from "@dreamhub/ui";
 import { Label } from "@dreamhub/ui";
 import { Textarea } from "@dreamhub/ui";
@@ -14,13 +14,22 @@ interface ProfileStepProps {
 
 export function ProfileStep({ data, onChange }: ProfileStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) return;
-    if (file.size > 5 * 1024 * 1024) return; // 5MB limit
+    setFileError(null);
+
+    if (!file.type.startsWith("image/")) {
+      setFileError("Please upload an image file (JPG, PNG, or WebP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFileError("File size must be under 5MB.");
+      return;
+    }
 
     const reader = new FileReader();
     reader.onloadend = () => {
@@ -104,6 +113,11 @@ export function ProfileStep({ data, onChange }: ProfileStepProps) {
         >
           {data.avatarPreview ? "Change Photo" : "Upload Photo"}
         </Button>
+        {fileError && (
+          <p className="text-xs font-medium text-red-600 dark:text-red-400">
+            {fileError}
+          </p>
+        )}
         <p className="text-xs text-neutral-400 dark:text-neutral-500">
           JPG, PNG or WebP. Max 5MB.
         </p>

@@ -271,9 +271,14 @@ export function MarketScan({ onNext }: { onNext: () => void }) {
             Reset
           </Button>
         </div>
-        <span className="ml-auto text-xs text-gray-400">
-          10 min per channel
-        </span>
+        <div className="ml-auto text-right">
+          <span className="block text-xs text-gray-400">
+            10 min per channel
+          </span>
+          <span className="block text-[10px] text-gray-300 dark:text-gray-600">
+            Timer restarts when you return
+          </span>
+        </div>
       </div>
 
       {/* Tabs */}

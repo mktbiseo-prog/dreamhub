@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   Button,
   Input,
@@ -37,19 +38,23 @@ const STEPS = [
   { label: "Review", desc: "Launch your dream" },
 ] as const;
 
-const MILESTONE_LABELS = [
-  { step: "1", heading: "First Step", description: "What's the first milestone on your journey?" },
-  { step: "2", heading: "Building Momentum", description: "What comes next after your first win?" },
-  { step: "3", heading: "The Dream", description: "Where does this journey lead?" },
-] as const;
-
 const STAGE_OPTIONS = [
   { value: "early", label: "Early Dreamer", desc: "Just getting started" },
   { value: "growing", label: "Growing", desc: "Building momentum" },
   { value: "established", label: "Established", desc: "Dream is taking shape" },
 ] as const;
 
+// Map Zod error field paths to step indices
+function getStepForField(fieldPath: string): number {
+  if (fieldPath.startsWith("title") || fieldPath.startsWith("statement") || fieldPath.startsWith("creatorStage")) return 0;
+  if (fieldPath.startsWith("originStory")) return 1;
+  if (fieldPath.startsWith("milestones")) return 2;
+  if (fieldPath.startsWith("impactStatement")) return 3;
+  return 0;
+}
+
 export function CreateDreamStoryForm() {
+  const router = useRouter();
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
   const [statement, setStatement] = useState("");
@@ -72,16 +77,34 @@ export function CreateDreamStoryForm() {
     setMilestones((prev) => prev.map((m, i) => (i === index ? { ...m, [field]: value } : m)));
   }
 
+  function addMilestone() {
+    if (milestones.length < 5) {
+      setMilestones((prev) => [...prev, { title: "", targetDate: "" }]);
+    }
+  }
+
+  function removeMilestone(index: number) {
+    if (milestones.length > 1) {
+      setMilestones((prev) => prev.filter((_, i) => i !== index));
+    }
+  }
+
   function next() {
-    setErrors({});
-    if (step === 0 && (!title.trim() || statement.length < 10)) {
-      setErrors({ title: !title.trim() ? "Required" : "", statement: statement.length < 10 ? "At least 10 characters" : "" });
-      return;
+    // Bug 36 fix: only set error keys that actually have errors
+    if (step === 0) {
+      const stepErrors: Record<string, string> = {};
+      if (!title.trim()) stepErrors.title = "Required";
+      if (statement.length < 10) stepErrors.statement = "At least 10 characters";
+      if (Object.keys(stepErrors).length > 0) {
+        setErrors(stepErrors);
+        return;
+      }
     }
     if (step === 2) {
       const emptyMs = milestones.some((m) => !m.title.trim() || !m.targetDate);
       if (emptyMs) { setErrors({ milestones: "All milestones need a title and date" }); return; }
     }
+    setErrors({});
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   }
 
@@ -98,15 +121,24 @@ export function CreateDreamStoryForm() {
     const result = createDreamStorySchema.safeParse(data);
     if (!result.success) {
       const fieldErrors: Record<string, string> = {};
-      for (const issue of result.error.issues) fieldErrors[issue.path.join(".")] = issue.message;
+      let firstErrorStep: number = STEPS.length;
+      for (const issue of result.error.issues) {
+        const path = issue.path.join(".");
+        fieldErrors[path] = issue.message;
+        // Bug 33 fix: jump to the step with the first error
+        const errorStep = getStepForField(path);
+        if (errorStep < firstErrorStep) firstErrorStep = errorStep;
+      }
       setErrors(fieldErrors);
-      setStep(0);
+      setStep(firstErrorStep);
       return;
     }
 
     startTransition(async () => {
       try {
-        await createDreamStory(result.data);
+        // Bug 2 fix: server action now returns { storyId } instead of redirecting
+        const actionResult = await createDreamStory(result.data);
+        router.push(`/stories/${actionResult.storyId}`);
       } catch (err) {
         setErrors({ _form: err instanceof Error ? err.message : "Something went wrong." });
       }
@@ -251,35 +283,55 @@ export function CreateDreamStoryForm() {
         <Card>
           <CardHeader>
             <CardTitle>Your Journey Milestones</CardTitle>
-            <CardDescription>Set 3 milestones. Supporters love seeing where you&apos;re headed.</CardDescription>
+            <CardDescription>Set 1 to 5 milestones. Supporters love seeing where you&apos;re headed.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {milestones.map((milestone, index) => {
-              const label = MILESTONE_LABELS[index];
-              return (
-                <div key={index} className="rounded-card border border-gray-200 p-5 dark:border-gray-800">
-                  <div className="mb-4 flex items-center gap-3">
+            {milestones.map((milestone, index) => (
+              <div key={index} className="rounded-card border border-gray-200 p-5 dark:border-gray-800">
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-orange-400 text-sm font-bold text-white">
-                      {label.step}
+                      {index + 1}
                     </span>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">{label.heading}</p>
-                      <p className="text-xs text-gray-500">{label.description}</p>
-                    </div>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white">Milestone {index + 1}</p>
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label>Milestone</Label>
-                      <Input placeholder='e.g. "Launch first collection"' value={milestone.title} onChange={(e) => updateMilestone(index, "title", e.target.value)} maxLength={100} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Target Date</Label>
-                      <Input type="date" value={milestone.targetDate} onChange={(e) => updateMilestone(index, "targetDate", e.target.value)} />
-                    </div>
+                  {milestones.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeMilestone(index)}
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
+                      aria-label={`Remove milestone ${index + 1}`}
+                    >
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Milestone</Label>
+                    <Input placeholder='e.g. "Launch first collection"' value={milestone.title} onChange={(e) => updateMilestone(index, "title", e.target.value)} maxLength={100} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Target Date</Label>
+                    <Input type="date" value={milestone.targetDate} onChange={(e) => updateMilestone(index, "targetDate", e.target.value)} />
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
+            {milestones.length < 5 && (
+              <button
+                type="button"
+                onClick={addMilestone}
+                className="flex w-full items-center justify-center gap-2 rounded-card border-2 border-dashed border-gray-300 p-4 text-sm font-medium text-gray-500 transition-colors hover:border-amber-400 hover:text-amber-600 dark:border-gray-700 dark:hover:border-amber-600"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Add Milestone ({milestones.length}/5)
+              </button>
+            )}
             {errors.milestones && <p className="text-sm text-red-500">{errors.milestones}</p>}
           </CardContent>
         </Card>

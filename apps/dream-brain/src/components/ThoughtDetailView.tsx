@@ -49,7 +49,7 @@ function formatDate(dateStr: string): string {
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
+  const s = Math.floor(seconds % 60);
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
@@ -58,7 +58,7 @@ export function ThoughtDetailView({
   relatedThoughts,
 }: ThoughtDetailViewProps) {
   const router = useRouter();
-  const category = categories[thought.category];
+  const category = categories[thought.category] ?? categories.daily;
   const Icon = category.icon;
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -100,13 +100,18 @@ export function ThoughtDetailView({
 
   function handleSave() {
     startTransition(async () => {
-      await updateThought({
-        id: thought.id,
-        title: editTitle,
-        body: editBody,
-      });
-      setIsEditing(false);
-      router.refresh();
+      try {
+        await updateThought({
+          id: thought.id,
+          title: editTitle,
+          body: editBody,
+        });
+        setIsEditing(false);
+        router.refresh();
+      } catch (error) {
+        console.error("Failed to save thought:", error);
+        alert("Failed to save. Please try again.");
+      }
     });
   }
 
@@ -120,8 +125,12 @@ export function ThoughtDetailView({
       return;
     }
     startTransition(async () => {
-      await deleteThought(thought.id);
-      router.push("/");
+      try {
+        await deleteThought(thought.id);
+        router.push("/");
+      } catch (error) {
+        alert("Failed to delete. Please try again.");
+      }
     });
   }
 
@@ -131,7 +140,7 @@ export function ThoughtDetailView({
       <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 backdrop-blur-xl bg-[#0A1628]/80 border-b border-white/5">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push("/")}
           className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10"
         >
           <ArrowLeft className="h-5 w-5 text-gray-300" />
@@ -368,7 +377,7 @@ export function ThoughtDetailView({
             </div>
             <div className="flex gap-3 overflow-x-auto scrollbar-none pb-2">
               {relatedThoughts.map(({ thought: related, score, reason }) => {
-                const relCat = categories[related.category];
+                const relCat = categories[related.category] ?? categories.daily;
                 const RelIcon = relCat.icon;
                 return (
                   <Link

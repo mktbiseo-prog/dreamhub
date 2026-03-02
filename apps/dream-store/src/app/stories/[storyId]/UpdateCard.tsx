@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { DreamUpdateView } from "@/lib/types";
 import { deleteDreamUpdate } from "@/lib/actions/updates";
 
@@ -11,11 +11,17 @@ interface UpdateCardProps {
 
 export function UpdateCard({ update, isOwner }: UpdateCardProps) {
   const [isPending, startTransition] = useTransition();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   function handleDelete() {
     if (!confirm("Delete this update?")) return;
+    setDeleteError(null);
     startTransition(async () => {
-      await deleteDreamUpdate(update.id);
+      try {
+        await deleteDreamUpdate(update.id);
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : "Failed to delete update");
+      }
     });
   }
 
@@ -80,6 +86,10 @@ export function UpdateCard({ update, isOwner }: UpdateCardProps) {
             />
           ))}
         </div>
+      )}
+
+      {deleteError && (
+        <p className="mt-3 text-sm text-red-600 dark:text-red-400">{deleteError}</p>
       )}
     </article>
   );

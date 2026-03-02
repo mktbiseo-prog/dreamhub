@@ -45,6 +45,14 @@ export function DoorbellDisplay({ cafeId, cafeName }: DoorbellDisplayProps) {
     }
   }, [doorbellDreams]);
 
+  // Clamp currentIndex when displayed array shrinks (e.g. dream deleted via SSE)
+  useEffect(() => {
+    const displayed = showHereNow
+      ? dreams.filter((d) => d.isHereNow)
+      : dreams;
+    setCurrentIndex((prev) => Math.min(prev, Math.max(0, displayed.length - 1)));
+  }, [dreams, showHereNow]);
+
   // Auto-slide every 8 seconds
   useEffect(() => {
     const displayed = showHereNow

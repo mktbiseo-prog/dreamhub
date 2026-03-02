@@ -131,7 +131,7 @@ function getReferenceData(
     // PART 2: Why & Ideas
     const bridge = data.part2.whyWhatBridge;
     const hasWhy = bridge.why.trim().length > 0;
-    const selectedIdea = bridge.selectedIndex >= 0 ? bridge.ideas[bridge.selectedIndex] : null;
+    const selectedIdea = bridge.selectedIndex >= 0 && bridge.selectedIndex < bridge.ideas.length ? bridge.ideas[bridge.selectedIndex] : null;
     const failureLessons = data.part2.failureEntries.filter((f) => f.lesson.trim()).slice(0, 3);
 
     if (hasWhy || selectedIdea || failureLessons.length > 0) {

@@ -10,6 +10,7 @@ export async function POST(request: Request) {
     if (!auth.success) {
       return NextResponse.json({ error: i18n.t(auth.status === 403 ? "error.forbidden" : "error.unauthorized"), meta: i18n.meta }, { status: auth.status });
     }
+
     const formData = await request.formData();
     const audioFile = formData.get("audio") as File | null;
 

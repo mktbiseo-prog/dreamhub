@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CATEGORIES, PRODUCT_TYPES, CREATOR_STAGES } from "@/lib/types";
@@ -78,7 +79,7 @@ export default async function DiscoverPage({ searchParams }: PageProps) {
   return (
     <main className="min-h-screen">
       {isSearching ? (
-        /* ── Search Results Mode ── */
+        /* -- Search Results Mode -- */
         <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-4">
             <SearchBar />
@@ -123,7 +124,7 @@ export default async function DiscoverPage({ searchParams }: PageProps) {
           )}
         </section>
       ) : showLanding ? (
-        /* ── Premium Landing Page ── */
+        /* -- Premium Landing Page -- */
         <>
           <HeroSection />
           <FeaturedDreamers />
@@ -134,7 +135,7 @@ export default async function DiscoverPage({ searchParams }: PageProps) {
           <FinalCTASection />
         </>
       ) : (
-        /* ── Filter Mode ── */
+        /* -- Filter Mode -- */
         <section className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-2xl font-bold text-[#171717]">

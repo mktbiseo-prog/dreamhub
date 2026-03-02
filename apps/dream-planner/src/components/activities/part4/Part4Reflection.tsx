@@ -11,13 +11,14 @@ export function Part4Reflection() {
   const { data, store } = usePlannerStore();
   const answers = data.part4.reflectionAnswers;
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isComplete, setIsComplete] = useState(false);
+  const [isComplete, setIsComplete] = useState(data.part4.reflectionCompleted);
 
   const handleNext = () => {
     if (currentIndex < PART4_REFLECTION_QUESTIONS.length - 1) {
       setCurrentIndex(currentIndex + 1);
     } else {
       setIsComplete(true);
+      store.setPart4Data({ reflectionCompleted: true });
     }
   };
 
@@ -65,7 +66,7 @@ export function Part4Reflection() {
                 )}
                 {data.resources.some((r) => r.score > 0) && (
                   <p className="text-xs text-gray-600 dark:text-gray-400">
-                    Strongest: {data.resources.sort((a, b) => b.score - a.score)[0]?.label}
+                    Strongest: {[...data.resources].sort((a, b) => b.score - a.score)[0]?.label}
                   </p>
                 )}
                 {data.timeBlocks.length > 0 && (
@@ -319,7 +320,7 @@ export function Part4Reflection() {
               dreamStatement: data.dreamStatement,
               part1: {
                 topSkills: data.skills.slice(0, 3).map((s) => s.name),
-                strongestResource: data.resources.sort((a, b) => b.score - a.score)[0]?.label,
+                strongestResource: [...data.resources].sort((a, b) => b.score - a.score)[0]?.label,
                 timeBlocks: data.timeBlocks.length,
               },
               part2: {

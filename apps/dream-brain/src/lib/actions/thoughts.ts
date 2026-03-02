@@ -5,8 +5,11 @@ import { analyzeThought, generateEmbedding, cosineSimilarity } from "@dreamhub/a
 import type { ActionItem } from "@dreamhub/ai";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { isDbAvailable } from "@/lib/queries";
 import { mockThoughts } from "@/lib/mock-data";
+
+function isDbAvailable(): boolean {
+  return !!process.env.DATABASE_URL;
+}
 
 // ── Validation ──────────────────────────────────────────────
 
@@ -18,7 +21,7 @@ const CreateThoughtSchema = z.object({
 const UpdateThoughtSchema = z.object({
   id: z.string().min(1),
   title: z.string().max(200).optional(),
-  body: z.string().max(10000).optional(),
+  body: z.string().min(1).max(10000).optional(),
   category: z.enum(["WORK", "IDEAS", "EMOTIONS", "DAILY", "LEARNING", "RELATIONSHIPS", "HEALTH", "FINANCE", "DREAMS"]).optional(),
   tags: z.array(z.string()).optional(),
   isFavorite: z.boolean().optional(),
@@ -126,7 +129,7 @@ function demoCreateThought(parsed: { title?: string; body: string }) {
 export async function createThought(input: { title?: string; body: string }) {
   const parsed = CreateThoughtSchema.parse(input);
 
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     const thought = demoCreateThought(parsed);
     revalidatePath("/");
     revalidatePath("/brain");
@@ -251,7 +254,7 @@ export async function updateThought(input: {
   const parsed = UpdateThoughtSchema.parse(input);
   const { id, ...data } = parsed;
 
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     // Demo mode: update in-memory mock
     const mock = mockThoughts.find((t) => t.id === id);
     if (mock) {
@@ -269,11 +272,26 @@ export async function updateThought(input: {
     throw new Error("Thought not found or access denied");
   }
 
-  // Regenerate embedding if body changed
+  // Regenerate embedding and re-analyze if body changed
   const updateData = data as Record<string, unknown>;
-  if (data.body) {
+  if (data.body !== undefined && data.body.length > 0) {
     const title = data.title || existing.title;
     updateData.embedding = await generateEmbedding(`${title}. ${data.body}`);
+
+    // Re-analyze the thought with updated body
+    const analysis = await analyzeThought(data.body, title);
+    updateData.summary = analysis.summary;
+    updateData.category = analysis.category as ThoughtCategory;
+    updateData.tags = analysis.tags;
+    updateData.keywords = analysis.keywords;
+    updateData.importance = analysis.importance;
+    updateData.emotion = analysis.emotion;
+    updateData.emotionSecondary = analysis.emotionSecondary || null;
+    updateData.valence = analysis.valence;
+    updateData.emotionConfidence = analysis.confidence;
+    updateData.actionItems = JSON.parse(JSON.stringify(analysis.actionItems));
+    updateData.peopleMentioned = analysis.peopleMentioned;
+    updateData.placesMentioned = analysis.placesMentioned;
   }
 
   const thought = await prisma.thought.update({
@@ -298,7 +316,7 @@ export async function updateThought(input: {
 }
 
 export async function deleteThought(id: string) {
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     const idx = mockThoughts.findIndex((t) => t.id === id);
     if (idx !== -1) mockThoughts.splice(idx, 1);
     revalidatePath("/");
@@ -312,6 +330,13 @@ export async function deleteThought(id: string) {
   if (!existing || existing.userId !== userId) {
     throw new Error("Thought not found or access denied");
   }
+
+  // Clean up all connections referencing this thought
+  await prisma.thoughtConnection.deleteMany({
+    where: {
+      OR: [{ sourceThoughtId: id }, { targetThoughtId: id }],
+    },
+  });
 
   await prisma.thought.delete({ where: { id } });
 
@@ -334,7 +359,7 @@ export async function createVoiceThought(input: {
     })
     .parse(input);
 
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     const thought = demoCreateThought({ body: parsed.body });
     revalidatePath("/");
     revalidatePath("/brain");
@@ -383,15 +408,18 @@ export async function createVoiceThought(input: {
 }
 
 export async function toggleFavorite(id: string) {
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     const mock = mockThoughts.find((t) => t.id === id);
     if (mock) mock.isFavorite = !mock.isFavorite;
     revalidatePath(`/thoughts/${id}`);
     return mock;
   }
 
+  const userId = await getCurrentUserId();
   const thought = await prisma.thought.findUnique({ where: { id } });
-  if (!thought) throw new Error("Thought not found");
+  if (!thought || thought.userId !== userId) {
+    throw new Error("Thought not found or access denied");
+  }
 
   const updated = await prisma.thought.update({
     where: { id },
@@ -403,7 +431,7 @@ export async function toggleFavorite(id: string) {
 }
 
 export async function togglePin(id: string) {
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     const mock = mockThoughts.find((t) => t.id === id);
     if (mock) mock.isPinned = !mock.isPinned;
     revalidatePath(`/thoughts/${id}`);
@@ -426,7 +454,7 @@ export async function togglePin(id: string) {
 }
 
 export async function toggleArchive(id: string) {
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     const mock = mockThoughts.find((t) => t.id === id);
     if (mock) mock.isArchived = !mock.isArchived;
     revalidatePath(`/thoughts/${id}`);
@@ -450,7 +478,7 @@ export async function toggleArchive(id: string) {
 }
 
 export async function toggleActionItem(thoughtId: string, itemIndex: number) {
-  if (!(await isDbAvailable())) {
+  if (!isDbAvailable()) {
     const mock = mockThoughts.find((t) => t.id === thoughtId);
     if (mock && mock.actionItems[itemIndex]) {
       mock.actionItems[itemIndex].completed = !mock.actionItems[itemIndex].completed;
@@ -548,8 +576,8 @@ async function findAndCreateConnections(
       score = vectorScore * 0.6 + tagKeywordScore * 0.25 + categoryBonus;
       threshold = 0.25;
     } else {
-      // Fallback: 40% tag + 35% keyword + 15% category + 10% random
-      score = tagScore * 0.4 + keywordScore * 0.35 + categoryBonus + Math.random() * 0.1;
+      // Fallback: 50% tag + 35% keyword + 15% category (deterministic)
+      score = tagScore * 0.5 + keywordScore * 0.35 + categoryBonus;
       threshold = 0.3;
     }
 

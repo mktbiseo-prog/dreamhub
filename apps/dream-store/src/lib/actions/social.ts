@@ -2,10 +2,10 @@
 
 import { prisma } from "@dreamhub/database";
 import { revalidatePath } from "next/cache";
-import { getCurrentUserId } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
 
 export async function toggleFollow(dreamStoryId: string) {
-  const userId = await getCurrentUserId();
+  const userId = await requireAuth();
 
   const existing = await prisma.follow.findUnique({
     where: {

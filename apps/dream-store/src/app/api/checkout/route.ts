@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import type Stripe from "stripe";
 import { prisma } from "@dreamhub/database";
 import { getStripe, PLATFORM_FEE_PERCENT } from "@/lib/stripe";
-import { getProductById as mockGetProductById } from "@/lib/mockData";
 import { getCurrentUserId } from "@/lib/auth";
+import { getProductById as mockGetProductById } from "@/lib/mockData";
 import { i18nMiddleware } from "@dreamhub/i18n/middleware";
 
 interface CartItemInput {
@@ -73,18 +74,37 @@ async function resolveProduct(
 
 export async function POST(request: NextRequest) {
   const i18n = i18nMiddleware(request);
-  const body = await request.json();
   const buyerId = await getCurrentUserId();
+
+  // Auth check
+  if (!buyerId || buyerId === "demo-user") {
+    return NextResponse.json(
+      { error: "Authentication required", meta: i18n.meta },
+      { status: 401 }
+    );
+  }
+
+  // Parse request body
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON body", meta: i18n.meta },
+      { status: 400 }
+    );
+  }
 
   // Support both single-item and multi-item checkout
   let cartItems: CartItemInput[];
-  const shippingAddress = body.shippingAddress || null;
+  const rawBody = body as Record<string, unknown>;
+  const shippingAddress = rawBody.shippingAddress || null;
 
-  if (body.items && Array.isArray(body.items)) {
-    cartItems = body.items;
-  } else if (body.productId && body.storyId) {
+  if (rawBody.items && Array.isArray(rawBody.items)) {
+    cartItems = rawBody.items as CartItemInput[];
+  } else if (rawBody.productId && rawBody.storyId) {
     cartItems = [
-      { productId: body.productId, storyId: body.storyId, quantity: 1 },
+      { productId: rawBody.productId as string, storyId: rawBody.storyId as string, quantity: 1 },
     ];
   } else {
     return NextResponse.json(
@@ -110,6 +130,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       message: "Stripe is not configured yet. Add STRIPE_SECRET_KEY to your .env file to enable checkout.",
       demo: true,
+      url: "/checkout/success",
       meta: i18n.meta,
     });
   }
@@ -173,7 +194,16 @@ export async function POST(request: NextRequest) {
     };
   }
 
-  const session = await stripe.checkout.sessions.create(sessionConfig);
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.create(sessionConfig);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Stripe checkout failed";
+    return NextResponse.json(
+      { error: `Checkout error: ${message}` },
+      { status: 500 }
+    );
+  }
 
   // Create pending orders for each product
   try {

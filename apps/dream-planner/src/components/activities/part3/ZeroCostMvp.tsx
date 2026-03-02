@@ -180,7 +180,7 @@ export function ZeroCostMvp({ onNext }: { onNext: () => void }) {
     updateMvp({
       steps: [...mvp.steps, { id: crypto.randomUUID(), text: "", done: false }],
     });
-  }, [mvp]);
+  }, [mvp, store]);
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;

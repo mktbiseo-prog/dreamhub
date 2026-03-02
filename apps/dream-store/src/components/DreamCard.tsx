@@ -5,7 +5,7 @@ import type { DreamStory, Product } from "@/lib/types";
 import { formatPrice } from "@/lib/mockData";
 import { BookmarkButton } from "@/components/BookmarkButton";
 
-/* ─── Story Card ──────────────────────────────────────────────────────────── */
+/* --- Story Card ---------------------------------------------------------- */
 
 interface StoryCardProps {
   story: DreamStory;
@@ -70,13 +70,19 @@ export const DreamCard = memo(function DreamCard({ story, isBookmarked = false }
         <div className="absolute bottom-0 left-0 right-0 p-4">
           {/* Creator */}
           <div className="mb-2 flex items-center gap-2">
-            <Image
-              src={story.creatorAvatar}
-              alt={story.creatorName}
-              width={24}
-              height={24}
-              className="rounded-full border border-white/60 object-cover"
-            />
+            {story.creatorAvatar ? (
+              <Image
+                src={story.creatorAvatar}
+                alt={story.creatorName}
+                width={24}
+                height={24}
+                className="rounded-full border border-white/60 object-cover"
+              />
+            ) : (
+              <div className="flex h-6 w-6 items-center justify-center rounded-full border border-white/60 bg-amber-600 text-[10px] font-bold text-white">
+                {story.creatorName.charAt(0)}
+              </div>
+            )}
             <span className="text-xs font-medium text-white/90">
               {story.creatorName}
             </span>
@@ -107,7 +113,7 @@ export const DreamCard = memo(function DreamCard({ story, isBookmarked = false }
   );
 });
 
-/* ─── Product Card ────────────────────────────────────────────────────────── */
+/* --- Product Card -------------------------------------------------------- */
 
 interface ProductCardProps {
   product: Product;
@@ -140,13 +146,19 @@ export const ProductCard = memo(function ProductCard({ product, story }: Product
       <div className="p-4">
         {/* Creator line */}
         <div className="mb-2 flex items-center gap-2">
-          <Image
-            src={story.creatorAvatar}
-            alt={story.creatorName}
-            width={20}
-            height={20}
-            className="rounded-full border border-gray-200 object-cover dark:border-gray-700"
-          />
+          {story.creatorAvatar ? (
+            <Image
+              src={story.creatorAvatar}
+              alt={story.creatorName}
+              width={20}
+              height={20}
+              className="rounded-full border border-gray-200 object-cover dark:border-gray-700"
+            />
+          ) : (
+            <div className="flex h-5 w-5 items-center justify-center rounded-full border border-gray-200 bg-amber-600 text-[9px] font-bold text-white dark:border-gray-700">
+              {story.creatorName.charAt(0)}
+            </div>
+          )}
           <span className="text-[11px] text-gray-500 dark:text-gray-400">
             From {story.creatorName}&apos;s dream
           </span>

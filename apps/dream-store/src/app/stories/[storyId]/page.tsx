@@ -65,14 +65,18 @@ export default async function DreamStoryPage({ params }: PageProps) {
     <main className="min-h-screen" style={{ backgroundColor: "var(--dream-color-background)" }}>
       <EngagementTracker storyId={storyId} type="view" />
 
-      {/* ── Hero: 16:9 cover with parallax-style gradient ── */}
+      {/* -- Hero: 16:9 cover with parallax-style gradient -- */}
       <section className="relative">
         <div className="relative aspect-[16/9] max-h-[500px] overflow-hidden">
-          <img
-            src={story.coverImage}
-            alt={story.title}
-            className="h-full w-full object-cover"
-          />
+          {story.coverImage ? (
+            <img
+              src={story.coverImage}
+              alt={story.title}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="h-full w-full bg-gradient-to-br from-amber-500 to-orange-600" />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
         </div>
 
@@ -106,16 +110,25 @@ export default async function DreamStoryPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* ── Dreamer Info Bar ── */}
+      {/* -- Dreamer Info Bar -- */}
       <section className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <img
-              src={story.creatorAvatar}
-              alt={story.creatorName}
-              className="h-12 w-12 rounded-full border-2 object-cover"
-              style={{ borderColor: "var(--dream-color-primary-light)" }}
-            />
+            {story.creatorAvatar ? (
+              <img
+                src={story.creatorAvatar}
+                alt={story.creatorName}
+                className="h-12 w-12 rounded-full border-2 object-cover"
+                style={{ borderColor: "var(--dream-color-primary-light)" }}
+              />
+            ) : (
+              <div
+                className="flex h-12 w-12 items-center justify-center rounded-full border-2 text-lg font-bold text-white"
+                style={{ borderColor: "var(--dream-color-primary-light)", backgroundColor: "var(--dream-color-primary)" }}
+              >
+                {story.creatorName.charAt(0)}
+              </div>
+            )}
             <div>
               <p className="font-medium text-gray-900 dark:text-white">{story.creatorName}</p>
               <p className="text-sm text-gray-500">
@@ -136,7 +149,7 @@ export default async function DreamStoryPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* ── Editorial Content ── */}
+      {/* -- Editorial Content -- */}
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
 
         {/* Coming Soon Banner */}
@@ -314,11 +327,17 @@ export default async function DreamStoryPage({ params }: PageProps) {
                   className="group overflow-hidden rounded-[12px] border border-gray-200 bg-white shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 dark:border-gray-800 dark:bg-gray-950"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <img
-                      src={product.images[0]}
-                      alt={product.title}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
+                    {product.images.length > 0 ? (
+                      <img
+                        src={product.images[0]}
+                        alt={product.title}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center bg-gray-100 dark:bg-gray-800">
+                        <span className="text-gray-400">No image</span>
+                      </div>
+                    )}
                     {product.productType && product.productType !== "Physical Product" && (
                       <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white backdrop-blur-sm">
                         {product.productType}
@@ -417,12 +436,21 @@ export default async function DreamStoryPage({ params }: PageProps) {
           </h2>
           <div className="flex flex-col gap-6 rounded-[12px] border border-gray-200 bg-white p-6 sm:flex-row dark:border-gray-800 dark:bg-gray-950">
             <div className="flex shrink-0 flex-col items-center gap-3">
-              <img
-                src={story.creatorAvatar}
-                alt={story.creatorName}
-                className="h-20 w-20 rounded-full border-2 object-cover"
-                style={{ borderColor: "var(--dream-color-primary-light)" }}
-              />
+              {story.creatorAvatar ? (
+                <img
+                  src={story.creatorAvatar}
+                  alt={story.creatorName}
+                  className="h-20 w-20 rounded-full border-2 object-cover"
+                  style={{ borderColor: "var(--dream-color-primary-light)" }}
+                />
+              ) : (
+                <div
+                  className="flex h-20 w-20 items-center justify-center rounded-full border-2 text-2xl font-bold text-white"
+                  style={{ borderColor: "var(--dream-color-primary-light)", backgroundColor: "var(--dream-color-primary)" }}
+                >
+                  {story.creatorName.charAt(0)}
+                </div>
+              )}
               {creatorBadge && (
                 <span
                   className="rounded-full px-2 py-0.5 text-xs font-medium"
@@ -445,7 +473,7 @@ export default async function DreamStoryPage({ params }: PageProps) {
                 </p>
               )}
               <p className="mb-4 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
-                {story.creatorBio || story.statement.slice(0, 200) + "..."}
+                {story.creatorBio || (story.statement.length > 200 ? story.statement.slice(0, 200) + "..." : story.statement)}
               </p>
               <div className="flex items-center gap-4 text-xs text-gray-500">
                 <span>{story.products.length} products</span>
@@ -479,7 +507,7 @@ export default async function DreamStoryPage({ params }: PageProps) {
           <p className="mb-6 text-sm text-gray-500">
             {story.supporterCount} people are supporting this dream
           </p>
-          <SupporterWall supporters={supporters} />
+          <SupporterWall supporters={supporters} storyCreatedAt={story.createdAt} />
         </section>
       </div>
     </main>

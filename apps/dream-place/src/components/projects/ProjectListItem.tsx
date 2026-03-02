@@ -2,15 +2,8 @@
 
 import Link from "next/link";
 import { cn } from "@dreamhub/ui";
-import type { DreamProject, ProjectStage } from "@/types";
-
-const STAGE_CONFIG: Record<ProjectStage, { label: string; color: string }> = {
-  IDEATION: { label: "Ideation", color: "bg-purple-100 text-purple-700 dark:bg-purple-900/20 dark:text-purple-400" },
-  TEAM_FORMATION: { label: "Team Building", color: "bg-[#E8E0FF] text-[#5429C7] dark:bg-[#6C3CE1]/10 dark:text-[#B4A0F0]" },
-  ACTIVE_DEVELOPMENT: { label: "Active", color: "bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400" },
-  LAUNCH: { label: "Launching", color: "bg-amber-100 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400" },
-  COMPLETE: { label: "Complete", color: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400" },
-};
+import { STAGE_CONFIG } from "@/lib/constants";
+import type { DreamProject } from "@/types";
 
 interface ProjectListItemProps {
   project: DreamProject;
@@ -75,24 +68,26 @@ export function ProjectListItem({ project, matchPercentage, onUpvote, isUpvoted 
             {matchPercentage}%
           </span>
         )}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            onUpvote?.(project.id);
-          }}
-          className={cn(
-            "flex items-center gap-1 rounded-full px-2 py-0.5 text-xs transition-colors",
-            isUpvoted
-              ? "bg-[#F5F1FF] text-[#6C3CE1] dark:bg-[#6C3CE1]/10 dark:text-[#B4A0F0]"
-              : "text-neutral-400 hover:text-[#6C3CE1]"
-          )}
-        >
-          <svg className="h-3.5 w-3.5" fill={isUpvoted ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-          </svg>
-          {project.upvotes ?? 0}
-        </button>
+        {onUpvote && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              onUpvote(project.id);
+            }}
+            className={cn(
+              "flex items-center gap-1 rounded-full px-2 py-0.5 text-xs transition-colors",
+              isUpvoted
+                ? "bg-[#F5F1FF] text-[#6C3CE1] dark:bg-[#6C3CE1]/10 dark:text-[#B4A0F0]"
+                : "text-neutral-400 hover:text-[#6C3CE1]"
+            )}
+          >
+            <svg className="h-3.5 w-3.5" fill={isUpvoted ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+            {project.upvotes ?? 0}
+          </button>
+        )}
         {starterTasks > 0 && (
           <span className="rounded-full bg-green-50 px-1.5 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/20 dark:text-green-400">
             {starterTasks} starter{starterTasks !== 1 ? "s" : ""}

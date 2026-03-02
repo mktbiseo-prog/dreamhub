@@ -69,44 +69,44 @@ export function PlannerShell() {
           />
         </div>
 
-        {/* Mobile activity indicator */}
-        <div className="mb-4 flex items-center gap-2 overflow-x-auto lg:hidden">
-          {[1, 2, 3, 4, 5].map((id) => (
+        <div className="min-w-0 flex-1">
+          {/* Mobile activity indicator */}
+          <div className="mb-4 flex items-center gap-2 overflow-x-auto lg:hidden">
+            {[1, 2, 3, 4, 5].map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleSelectActivity(id)}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all ${
+                  data.currentActivity === id
+                    ? "text-white"
+                    : completedSet.has(id)
+                      ? "text-white opacity-60"
+                      : "bg-gray-200 text-gray-500 dark:bg-gray-700"
+                }`}
+                style={{
+                  backgroundColor: data.currentActivity === id || completedSet.has(id) ? PART_COLOR : undefined,
+                }}
+              >
+                {completedSet.has(id) ? "\u2713" : id}
+              </button>
+            ))}
             <button
-              key={id}
               type="button"
-              onClick={() => handleSelectActivity(id)}
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all ${
-                data.currentActivity === id
+              onClick={() => handleSelectActivity(0)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
+                data.currentActivity === 0
                   ? "text-white"
-                  : completedSet.has(id)
-                    ? "text-white opacity-60"
-                    : "bg-gray-200 text-gray-500 dark:bg-gray-700"
+                  : "bg-gray-200 text-gray-500 dark:bg-gray-700"
               }`}
               style={{
-                backgroundColor: data.currentActivity === id || completedSet.has(id) ? PART_COLOR : undefined,
+                backgroundColor: data.currentActivity === 0 ? PART_COLOR : undefined,
               }}
             >
-              {completedSet.has(id) ? "\u2713" : id}
+              Reflect
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => handleSelectActivity(0)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
-              data.currentActivity === 0
-                ? "text-white"
-                : "bg-gray-200 text-gray-500 dark:bg-gray-700"
-            }`}
-            style={{
-              backgroundColor: data.currentActivity === 0 ? PART_COLOR : undefined,
-            }}
-          >
-            Reflect
-          </button>
-        </div>
+          </div>
 
-        <div className="min-w-0 flex-1">
           {data.currentActivity === 1 && <SkillsInventory onNext={handleNext} />}
           {data.currentActivity === 2 && <ResourceMap onNext={handleNext} />}
           {data.currentActivity === 3 && <TimeLog onNext={handleNext} />}

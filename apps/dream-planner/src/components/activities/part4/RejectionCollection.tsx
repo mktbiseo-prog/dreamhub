@@ -77,7 +77,7 @@ export function RejectionCollection({ onNext }: { onNext: () => void }) {
           const isFlipped = flippedIds.has(challenge.id);
 
           return (
-            <div key={challenge.id} className="perspective-1000">
+            <div key={challenge.id} style={{ perspective: "1000px" }}>
               <div
                 className={cn(
                   "relative min-h-[380px] cursor-pointer transition-transform duration-500",
@@ -86,13 +86,16 @@ export function RejectionCollection({ onNext }: { onNext: () => void }) {
                 style={{ transformStyle: "preserve-3d" }}
               >
                 {/* Front */}
-                <div className={cn(
-                  "rounded-card border-2 bg-white p-5 dark:bg-gray-900",
-                  challenge.completed
-                    ? "border-green-300 dark:border-green-700"
-                    : "border-gray-200 dark:border-gray-700",
-                  isFlipped && challenge.completed && "invisible"
-                )}>
+                <div
+                  className={cn(
+                    "rounded-card border-2 bg-white p-5 dark:bg-gray-900",
+                    challenge.completed
+                      ? "border-green-300 dark:border-green-700"
+                      : "border-gray-200 dark:border-gray-700",
+                    isFlipped && challenge.completed && "invisible"
+                  )}
+                  style={{ backfaceVisibility: "hidden" }}
+                >
                   <h3 className="mb-4 text-sm font-bold text-gray-900 dark:text-gray-100">
                     Challenge #{i + 1}
                   </h3>

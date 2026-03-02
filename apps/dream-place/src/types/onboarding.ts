@@ -33,6 +33,10 @@ export interface DreamProfileFormData {
   bio: string;
   avatarFile: File | null;
   avatarPreview: string;
+  // AI enrichment (optional — populated by DreamStatementStep)
+  dreamHeadline?: string;
+  dreamCategory?: string;
+  enrichedInterests?: string[];
 }
 
 export const INITIAL_FORM_DATA: DreamProfileFormData = {

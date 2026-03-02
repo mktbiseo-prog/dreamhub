@@ -1,36 +1,6 @@
-import type { CategoryId } from "./categories";
-import type { EmotionType, ActionItem } from "@dreamhub/ai";
+import type { ThoughtData, ConnectionData } from "./data";
 
-export interface Thought {
-  id: string;
-  title: string;
-  body: string;
-  summary: string;
-  category: CategoryId;
-  tags: string[];
-  keywords: string[];
-  createdAt: string;
-  isFavorite: boolean;
-  isArchived: boolean;
-  isPinned: boolean;
-  importance: number;
-  emotion: EmotionType;
-  emotionSecondary?: EmotionType;
-  valence: number;
-  emotionConfidence: number;
-  actionItems: ActionItem[];
-  peopleMentioned: string[];
-  placesMentioned: string[];
-}
-
-export interface Connection {
-  sourceId: string;
-  targetId: string;
-  score: number;
-  reason: string;
-}
-
-export const mockThoughts: Thought[] = [
+export const mockThoughts: ThoughtData[] = [
   {
     id: "1",
     title: "Marketing automation idea",
@@ -44,6 +14,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: true,
     importance: 5,
+    inputMethod: "TEXT" as const,
     emotion: "excited",
     emotionSecondary: "determined",
     valence: 0.8,
@@ -68,6 +39,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 4,
+    inputMethod: "TEXT" as const,
     emotion: "determined",
     emotionSecondary: "calm",
     valence: 0.2,
@@ -92,6 +64,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 2,
+    inputMethod: "TEXT" as const,
     emotion: "grateful",
     valence: 0.7,
     emotionConfidence: 0.95,
@@ -112,6 +85,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 4,
+    inputMethod: "TEXT" as const,
     emotion: "curious",
     emotionSecondary: "determined",
     valence: 0.5,
@@ -135,6 +109,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 3,
+    inputMethod: "TEXT" as const,
     emotion: "determined",
     emotionSecondary: "excited",
     valence: 0.6,
@@ -158,6 +133,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: true,
     importance: 5,
+    inputMethod: "TEXT" as const,
     emotion: "hopeful",
     emotionSecondary: "excited",
     valence: 0.85,
@@ -182,6 +158,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 3,
+    inputMethod: "TEXT" as const,
     emotion: "determined",
     valence: 0.1,
     emotionConfidence: 0.75,
@@ -205,6 +182,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 3,
+    inputMethod: "TEXT" as const,
     emotion: "grateful",
     emotionSecondary: "calm",
     valence: 0.6,
@@ -229,6 +207,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 4,
+    inputMethod: "TEXT" as const,
     emotion: "curious",
     valence: 0.4,
     emotionConfidence: 0.9,
@@ -253,6 +232,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 3,
+    inputMethod: "TEXT" as const,
     emotion: "curious",
     emotionSecondary: "determined",
     valence: 0.3,
@@ -276,6 +256,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 2,
+    inputMethod: "TEXT" as const,
     emotion: "calm",
     valence: 0.5,
     emotionConfidence: 0.92,
@@ -298,6 +279,7 @@ export const mockThoughts: Thought[] = [
     isArchived: false,
     isPinned: false,
     importance: 2,
+    inputMethod: "TEXT" as const,
     emotion: "calm",
     emotionSecondary: "grateful",
     valence: 0.3,
@@ -568,7 +550,7 @@ export const mockThoughts: Thought[] = [
   },
 ];
 
-export const mockConnections: Connection[] = [
+export const mockConnections: ConnectionData[] = [
   // Ideas cluster
   { sourceId: "1", targetId: "10", score: 0.91, reason: "Both discuss marketing and content strategy" },
   { sourceId: "1", targetId: "9", score: 0.78, reason: "AI-powered automation tools" },
@@ -618,11 +600,11 @@ export const mockConnections: Connection[] = [
   { sourceId: "20", targetId: "8", score: 0.60, reason: "Social activities with friends" },
 ];
 
-export function getThoughtById(id: string): Thought | undefined {
+export function getThoughtById(id: string): ThoughtData | undefined {
   return mockThoughts.find((t) => t.id === id);
 }
 
-export function getRelatedThoughts(thoughtId: string): Array<{ thought: Thought; score: number; reason: string }> {
+export function getRelatedThoughts(thoughtId: string): Array<{ thought: ThoughtData; score: number; reason: string }> {
   return mockConnections
     .filter((c) => c.sourceId === thoughtId)
     .map((c) => {

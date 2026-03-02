@@ -15,15 +15,15 @@ interface InsightsViewProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  WORK: "bg-blue-500",
-  IDEAS: "bg-purple-500",
-  EMOTIONS: "bg-pink-500",
-  DAILY: "bg-gray-400",
-  LEARNING: "bg-cyan-500",
-  RELATIONSHIPS: "bg-rose-500",
-  HEALTH: "bg-emerald-500",
-  FINANCE: "bg-yellow-500",
-  DREAMS: "bg-indigo-500",
+  WORK: "bg-blue-400",
+  IDEAS: "bg-yellow-400",
+  EMOTIONS: "bg-pink-400",
+  DAILY: "bg-orange-400",
+  LEARNING: "bg-emerald-400",
+  RELATIONSHIPS: "bg-violet-400",
+  HEALTH: "bg-green-400",
+  FINANCE: "bg-amber-400",
+  DREAMS: "bg-purple-400",
 };
 
 const EMOTION_EMOJI: Record<string, string> = {
@@ -194,8 +194,8 @@ export function InsightsView({ weeklyInsight }: InsightsViewProps) {
                 <h3 className="text-sm font-semibold text-gray-200">Patterns Discovered</h3>
               </div>
               <div className="flex flex-col gap-2">
-                {insight.patterns.map((pattern, i) => (
-                  <div key={i} className="flex items-start gap-2.5">
+                {insight.patterns.map((pattern) => (
+                  <div key={pattern} className="flex items-start gap-2.5">
                     <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400" />
                     <p className="text-sm text-gray-300 leading-relaxed">{pattern}</p>
                   </div>
@@ -212,8 +212,8 @@ export function InsightsView({ weeklyInsight }: InsightsViewProps) {
                 <h3 className="text-sm font-semibold text-emerald-200">Recommendations</h3>
               </div>
               <div className="flex flex-col gap-2">
-                {insight.actionRecommendations.map((rec, i) => (
-                  <div key={i} className="flex items-start gap-2.5">
+                {insight.actionRecommendations.map((rec) => (
+                  <div key={rec} className="flex items-start gap-2.5">
                     <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                     <p className="text-sm text-emerald-300/80 leading-relaxed">{rec}</p>
                   </div>
