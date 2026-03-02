@@ -114,7 +114,7 @@ export default function DiscoverPage() {
 
   // Batch exhaustion: all daily batch items have been acted on
   const actedOnCount = dailyBatch.filter(
-    (m) => skippedIds?.has(m.id) || m.status !== "pending"
+    (m) => skippedIds?.includes(m.id) || m.status !== "pending"
   ).length;
   const remaining = DAILY_BATCH_SIZE - actedOnCount;
   const isBatchExhausted = dailyBatch.length > 0 && filtered.length === 0 && actedOnCount >= dailyBatch.length;

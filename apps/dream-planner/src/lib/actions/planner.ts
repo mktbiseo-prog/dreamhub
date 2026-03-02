@@ -62,6 +62,7 @@ export async function loadPlannerData(): Promise<PlannerData | null> {
       } as PlannerData["part4"],
       recentInsights: jsonAs<PlannerData["recentInsights"]>(session.aiInsights, []),
       versionHistory: jsonAs<PlannerData["versionHistory"]>(session.versionHistory ?? null, []),
+      reflectionCompleted: (p1.reflectionCompleted as boolean) ?? false,
     };
   } catch (error) {
     console.error("[loadPlannerData] Error:", error);
