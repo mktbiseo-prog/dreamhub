@@ -5,26 +5,12 @@ import { i18nMiddleware } from "@dreamhub/i18n/middleware";
 import { z } from "zod";
 
 // DB persistence (lazy-loaded)
-let notificationRepo: {
-  getPreferences: (userId: string) => Promise<Array<{
-    id: string;
-    userId: string;
-    type: string;
-    channels: string[];
-    enabled: boolean;
-  }>>;
-  upsertPreference: (
-    userId: string,
-    type: string,
-    channels: string[],
-    enabled: boolean,
-  ) => Promise<unknown>;
-} | null = null;
+let notificationRepo: Awaited<typeof import("@dreamhub/database")>["notificationRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (notificationRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     notificationRepo = db.notificationRepo;
   } catch {
     // DB not available
@@ -53,7 +39,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ preferences: [], meta: i18n.meta });
   }
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (!notificationRepo) {
     return NextResponse.json({ preferences: [], meta: i18n.meta });
   }
@@ -111,7 +97,7 @@ export async function PUT(request: NextRequest) {
       });
     }
 
-    tryLoadRepo();
+    await tryLoadRepo();
     if (!notificationRepo) {
       return NextResponse.json({
         success: true,

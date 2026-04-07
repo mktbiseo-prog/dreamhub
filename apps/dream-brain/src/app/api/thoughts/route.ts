@@ -4,15 +4,15 @@ import { getCurrentUserId } from "@/lib/auth";
 import { publishThoughtCreated } from "@/lib/event-handlers";
 import { i18nMiddleware } from "@dreamhub/i18n/middleware";
 
-let thoughtRepo: {
-  create: (data: Record<string, unknown>) => Promise<Record<string, unknown>>;
-  listByUser: (userId: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>[]>;
-} | null = null;
+const VALID_CATEGORIES = ["WORK", "IDEAS", "EMOTIONS", "DAILY", "LEARNING", "RELATIONSHIPS", "HEALTH", "FINANCE", "DREAMS"] as const;
+type ThoughtCategoryValue = (typeof VALID_CATEGORIES)[number];
 
-function tryLoadRepo(): void {
+let thoughtRepo: Awaited<typeof import("@dreamhub/database")>["thoughtRepo"] | null = null;
+
+async function tryLoadRepo(): Promise<void> {
   if (thoughtRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     thoughtRepo = db.thoughtRepo;
   } catch {}
 }
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     const thoughtValence = valence ?? 0.5;
 
     // Try to persist to DB via repository
-    tryLoadRepo();
+    await tryLoadRepo();
     let thoughtId: string;
 
     if (thoughtRepo) {
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
         user: { connect: { id: userId } },
         title: text.slice(0, 100),
         body: text,
-        category: (category ?? "IDEAS").toUpperCase(),
+        category: ((VALID_CATEGORIES as readonly string[]).includes((category ?? "IDEAS").toUpperCase()) ? (category ?? "IDEAS").toUpperCase() : "IDEAS") as ThoughtCategoryValue,
         embedding: thoughtVector,
         valence: thoughtValence,
       });

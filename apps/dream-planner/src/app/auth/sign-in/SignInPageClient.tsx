@@ -5,14 +5,6 @@ import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { SignInForm } from "@dreamhub/ui";
 
-function useDemoAuth(email: string, callbackUrl: string) {
-  localStorage.setItem("dreamhub_access_token", "demo-token");
-  localStorage.setItem("dreamhub_user_email", email);
-  document.cookie =
-    "dreamhub-demo-session=true; path=/; max-age=604800; SameSite=Lax";
-  window.location.href = callbackUrl;
-}
-
 export function SignInPageClient() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/";
@@ -48,16 +40,18 @@ export function SignInPageClient() {
 
       if (result?.error) {
         if (result.error === "Configuration") {
-          useDemoAuth(email, callbackUrl);
-          return;
+          setError("Authentication service is not configured. Please contact support.");
+        } else {
+          setError("Invalid email or password.");
         }
-        setError("Invalid email or password.");
         setIsLoading(false);
       } else {
         window.location.href = callbackUrl;
       }
-    } catch {
-      useDemoAuth(email, callbackUrl);
+    } catch (err) {
+      console.error("Email sign-in error:", err);
+      setError("Sign-in failed. Please try again.");
+      setIsLoading(false);
     }
   }
 

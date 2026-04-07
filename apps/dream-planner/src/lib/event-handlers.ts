@@ -22,15 +22,12 @@ import type { ProjectStage } from "@dreamhub/shared-types";
 // DB persistence (write-through)
 // ═══════════════════════════════════════════════════════════════════════════
 
-let plannerRepo: {
-  upsertSession: (userId: string, data: Record<string, unknown>) => Promise<unknown>;
-  deleteSession: (userId: string) => Promise<unknown>;
-} | null = null;
+let plannerRepo: Awaited<typeof import("@dreamhub/database")>["plannerRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (plannerRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     plannerRepo = db.plannerRepo;
   } catch {
     // DB not available
@@ -153,9 +150,9 @@ function handleMatchCreated(
 // Subscriber: USER_REGISTERED (from Auth → Planner)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserRegistered(
-  event: { payload: { userId: string; name: string } },
-): void {
+async function handleUserRegistered(
+  event: { payload: { userId: string; email: string; name: string } },
+): Promise<void> {
   const { userId, name } = event.payload;
   plannerUsers.set(userId, {
     userId,
@@ -167,7 +164,7 @@ function handleUserRegistered(
   });
 
   // Write-through: create PlannerSession in DB
-  tryLoadRepo();
+  await tryLoadRepo();
   if (plannerRepo) {
     plannerRepo
       .upsertSession(userId, { userName: name })
@@ -179,16 +176,16 @@ function handleUserRegistered(
 // Subscriber: USER_UPDATED (from Auth → Planner)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserUpdated(
-  event: { payload: { userId: string; changes: { name?: string } } },
-): void {
+async function handleUserUpdated(
+  event: { payload: { userId: string; changes: { name?: string; email?: string } } },
+): Promise<void> {
   const record = plannerUsers.get(event.payload.userId);
   if (!record) return;
 
   const { changes } = event.payload;
   if (changes.name !== undefined) record.name = changes.name;
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (plannerRepo) {
     plannerRepo
       .upsertSession(event.payload.userId, { userName: changes.name })
@@ -200,13 +197,13 @@ function handleUserUpdated(
 // Subscriber: USER_DELETED (from Auth → Planner)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserDeleted(
+async function handleUserDeleted(
   event: { payload: { userId: string } },
-): void {
+): Promise<void> {
   plannerUsers.delete(event.payload.userId);
   userThoughtCounts.delete(event.payload.userId);
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (plannerRepo) {
     plannerRepo.deleteSession(event.payload.userId).catch(() => {});
   }

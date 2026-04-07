@@ -4,18 +4,12 @@ import { getCurrentUserId } from "@/lib/auth";
 import { isDbAvailable } from "@/lib/db";
 import { i18nMiddleware } from "@dreamhub/i18n/middleware";
 
-let projectRepo: {
-  listTeams: (params?: Record<string, unknown>) => Promise<unknown[]>;
-  createTeamWithProject: (
-    teamData: { name: string; dreamStatement: string; createdById: string },
-    projectData: { name: string; description: string; skillsNeeded?: string[] },
-  ) => Promise<{ team: unknown; project: unknown }>;
-} | null = null;
+let projectRepo: Awaited<typeof import("@dreamhub/database")>["projectRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (projectRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     projectRepo = db.projectRepo;
   } catch {}
 }
@@ -23,7 +17,7 @@ function tryLoadRepo(): void {
 export async function GET(req: Request) {
   const i18n = i18nMiddleware(req);
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (projectRepo && isDbAvailable()) {
     try {
       const teams = await projectRepo.listTeams();
@@ -43,7 +37,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: i18n.t("error.validation"), meta: i18n.meta }, { status: 400 });
     }
 
-    tryLoadRepo();
+    await tryLoadRepo();
     if (projectRepo && isDbAvailable()) {
       const userId = await getCurrentUserId();
       if (!userId) {

@@ -10,7 +10,11 @@ const credentialsSchema = z.object({
   password: z.string().min(8),
 });
 
-const isDbAvailable = !!process.env.DATABASE_URL;
+// Check DB availability dynamically (not at module load time)
+// so cold-start delays on Vercel don't permanently set this to false
+function isDbAvailable(): boolean {
+  return !!process.env.DATABASE_URL;
+}
 
 export const authConfig: NextAuthConfig = {
   debug: process.env.NODE_ENV === "development",
@@ -44,7 +48,7 @@ export const authConfig: NextAuthConfig = {
         if (!parsed.success) return null;
 
         // Demo mode: no database — accept any valid email/password
-        if (!isDbAvailable) {
+        if (!isDbAvailable()) {
           return {
             id: `demo-${parsed.data.email}`,
             email: parsed.data.email,
@@ -104,7 +108,7 @@ export const authConfig: NextAuthConfig = {
       if (account?.provider === "credentials") return true;
 
       // Google OAuth: manually create/link user in database
-      if (account?.provider === "google" && profile?.email && isDbAvailable) {
+      if (account?.provider === "google" && profile?.email && isDbAvailable()) {
         try {
           // Find or create user
           let dbUser = await prisma.user.findUnique({
@@ -154,7 +158,9 @@ export const authConfig: NextAuthConfig = {
           return true;
         } catch (error) {
           console.error("[auth] Google signIn callback error:", error);
-          return false;
+          // Don't return false — that causes AccessDenied redirect.
+          // Let user sign in even if DB ops fail; session will still work via JWT.
+          return true;
         }
       }
 

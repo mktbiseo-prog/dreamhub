@@ -5,46 +5,12 @@ import { i18nMiddleware } from "@dreamhub/i18n/middleware";
 import { chatMessageSchema } from "@/lib/validations";
 
 // DB persistence (lazy-loaded)
-let chatRepo: {
-  findRoomById: (id: string) => Promise<{
-    id: string;
-    participants: string[];
-  } | null>;
-  getMessages: (
-    roomId: string,
-    options?: { limit?: number; before?: string },
-  ) => Promise<Array<{
-    id: string;
-    roomId: string;
-    senderId: string;
-    content: string;
-    type: string;
-    language: string | null;
-    translatedContent: unknown;
-    readBy: string[];
-    createdAt: Date;
-  }>>;
-  createMessage: (data: {
-    roomId: string;
-    senderId: string;
-    content: string;
-    type?: string;
-    readBy?: string[];
-  }) => Promise<{
-    id: string;
-    roomId: string;
-    senderId: string;
-    content: string;
-    type: string;
-    readBy: string[];
-    createdAt: Date;
-  }>;
-} | null = null;
+let chatRepo: Awaited<typeof import("@dreamhub/database")>["chatRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (chatRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     chatRepo = db.chatRepo;
   } catch {
     // DB not available
@@ -71,7 +37,7 @@ export async function GET(
     return NextResponse.json({ messages: [], roomId, meta: i18n.meta });
   }
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (!chatRepo) {
     return NextResponse.json({ messages: [], roomId, meta: i18n.meta });
   }
@@ -165,7 +131,7 @@ export async function POST(
       return NextResponse.json({ success: true, message, meta: i18n.meta });
     }
 
-    tryLoadRepo();
+    await tryLoadRepo();
     if (!chatRepo) {
       return NextResponse.json(
         { error: i18n.t("error.serverError"), meta: i18n.meta },

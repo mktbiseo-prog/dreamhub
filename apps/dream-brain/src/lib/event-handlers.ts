@@ -22,13 +22,13 @@ import type { EventBus, Subscription } from "@dreamhub/event-bus";
 // DB persistence (write-through cache — in-memory for reads, DB for durability)
 // ═══════════════════════════════════════════════════════════════════════════
 
-let userRepo: { create: (data: Record<string, unknown>) => Promise<unknown>; update: (id: string, data: Record<string, unknown>) => Promise<unknown>; delete: (id: string) => Promise<unknown> } | null = null;
+let userRepo: Awaited<typeof import("@dreamhub/database")>["userRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (userRepo || !process.env.DATABASE_URL) return;
   try {
     // Dynamic import to avoid hard dependency in test environment
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     userRepo = db.userRepo;
   } catch {
     // DB not available — in-memory only
@@ -93,9 +93,9 @@ export async function publishThoughtCreated(
 // Subscriber: USER_REGISTERED (from Auth → Brain)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserRegistered(
+async function handleUserRegistered(
   event: { payload: { userId: string; email: string; name: string } },
-): void {
+): Promise<void> {
   const { userId, email, name } = event.payload;
   brainUsers.set(userId, {
     userId,
@@ -107,7 +107,7 @@ function handleUserRegistered(
   });
 
   // Write-through to DB
-  tryLoadRepo();
+  await tryLoadRepo();
   if (userRepo) {
     userRepo.create({ email, name }).catch(() => {});
   }
@@ -117,9 +117,9 @@ function handleUserRegistered(
 // Subscriber: USER_UPDATED (from Auth → Brain)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserUpdated(
+async function handleUserUpdated(
   event: { payload: { userId: string; changes: { name?: string; email?: string } } },
-): void {
+): Promise<void> {
   const record = brainUsers.get(event.payload.userId);
   if (!record) return;
 
@@ -128,7 +128,7 @@ function handleUserUpdated(
   if (changes.email !== undefined) record.email = changes.email;
 
   // Write-through to DB
-  tryLoadRepo();
+  await tryLoadRepo();
   if (userRepo) {
     userRepo.update(event.payload.userId, changes).catch(() => {});
   }
@@ -138,13 +138,13 @@ function handleUserUpdated(
 // Subscriber: USER_DELETED (from Auth → Brain)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserDeleted(
+async function handleUserDeleted(
   event: { payload: { userId: string } },
-): void {
+): Promise<void> {
   brainUsers.delete(event.payload.userId);
 
   // Write-through to DB
-  tryLoadRepo();
+  await tryLoadRepo();
   if (userRepo) {
     userRepo.delete(event.payload.userId).catch(() => {});
   }

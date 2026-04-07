@@ -4,14 +4,12 @@ import { isDbAvailable } from "@/lib/db";
 import { i18nMiddleware } from "@dreamhub/i18n/middleware";
 
 // DB persistence (lazy-loaded)
-let notificationRepo: {
-  getUnreadCount: (userId: string) => Promise<number>;
-} | null = null;
+let notificationRepo: Awaited<typeof import("@dreamhub/database")>["notificationRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (notificationRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     notificationRepo = db.notificationRepo;
   } catch {
     // DB not available
@@ -34,7 +32,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ count: 0, meta: i18n.meta });
   }
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (!notificationRepo) {
     return NextResponse.json({ count: 0, meta: i18n.meta });
   }

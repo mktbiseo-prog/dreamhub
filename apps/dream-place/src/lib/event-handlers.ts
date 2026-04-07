@@ -29,23 +29,14 @@ import {
 // DB persistence (write-through)
 // ═══════════════════════════════════════════════════════════════════════════
 
-let trustSignalRepo: {
-  create: (data: Record<string, unknown>) => Promise<unknown>;
-  getAggregatedTrust: (userId: string, service?: string) => Promise<number>;
-  createCafeVisit: (data: Record<string, unknown>) => Promise<unknown>;
-} | null = null;
+let trustSignalRepo: Awaited<typeof import("@dreamhub/database")>["trustSignalRepo"] | null = null;
 
-let userRepo: {
-  create: (data: Record<string, unknown>) => Promise<unknown>;
-  update: (id: string, data: Record<string, unknown>) => Promise<unknown>;
-  deleteWithCascade: (id: string) => Promise<void>;
-  upsertDreamProfile: (userId: string, data: Record<string, unknown>) => Promise<unknown>;
-} | null = null;
+let userRepo: Awaited<typeof import("@dreamhub/database")>["userRepo"] | null = null;
 
-function tryLoadRepos(): void {
+async function tryLoadRepos(): Promise<void> {
   if (trustSignalRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     trustSignalRepo = db.trustSignalRepo;
     userRepo = db.userRepo;
   } catch {
@@ -190,9 +181,9 @@ export async function publishDoorbellRung(
  * 1. Accumulates the raw trust signal (for cross-service trust)
  * 2. Delegates to processDoorbellSignal for EWMA preference vector update
  */
-function handleDoorbellRung(
+async function handleDoorbellRung(
   event: { payload: { sourceUserId: string; targetDreamId: string; isPhysicalButton: boolean } },
-): void {
+): Promise<void> {
   const { sourceUserId, targetDreamId, isPhysicalButton } = event.payload;
   const weight = isPhysicalButton
     ? DOORBELL_WEIGHTS.physical
@@ -208,7 +199,7 @@ function handleDoorbellRung(
   });
 
   // Write-through to DB: persist trust signal and cafe visit
-  tryLoadRepos();
+  await tryLoadRepos();
   if (trustSignalRepo) {
     const doorbellType = isPhysicalButton ? "PHYSICAL" : "APP";
     trustSignalRepo
@@ -225,6 +216,7 @@ function handleDoorbellRung(
         cafeId: targetDreamId,
         doorbellType,
         weight,
+        targetDreamId,
       })
       .catch(() => {});
   }
@@ -244,10 +236,10 @@ function handleDoorbellRung(
  * success criteria and records the team's vector combination as a
  * success pattern if so.
  */
-function handlePurchaseVerified(
-  event: { payload: { projectId: string; amount: number } },
-): void {
-  const { projectId, amount } = event.payload;
+async function handlePurchaseVerified(
+  event: { payload: { buyerId: string; projectId: string; amount: number } },
+): Promise<void> {
+  const { buyerId, projectId, amount } = event.payload;
   const current = projectExecutionScores.get(projectId) ?? 0;
   const newScore = current + amount;
   projectExecutionScores.set(projectId, newScore);
@@ -267,11 +259,11 @@ function handlePurchaseVerified(
   }
 
   // Write-through to DB: persist trust signal for purchase
-  tryLoadRepos();
+  await tryLoadRepos();
   if (trustSignalRepo) {
     trustSignalRepo
       .create({
-        user: { connect: { id: projectId } },
+        user: { connect: { id: buyerId } },
         service: "store",
         signalType: "purchase",
         value: amount,
@@ -293,9 +285,9 @@ function handlePurchaseVerified(
  *   BUILDING  → vision=0.2, skill=0.5, trust=0.2, psych=0.1
  *   SCALING   → vision=0.1, skill=0.3, trust=0.5, psych=0.1
  */
-function handleStageChanged(
+async function handleStageChanged(
   event: { payload: { projectId: string; newStage: ProjectStage } },
-): void {
+): Promise<void> {
   const { projectId, newStage } = event.payload;
   projectWeights.set(projectId, STAGE_WEIGHTS[newStage]);
 }
@@ -326,9 +318,9 @@ export function getAllPlaceUsers(): Map<string, PlaceUserRecord> {
 // Subscriber: USER_REGISTERED (from Auth → Place)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserRegistered(
-  event: { payload: { userId: string; name: string } },
-): void {
+async function handleUserRegistered(
+  event: { payload: { userId: string; email: string; name: string } },
+): Promise<void> {
   const { userId, name } = event.payload;
   placeUsers.set(userId, {
     userId,
@@ -339,7 +331,7 @@ function handleUserRegistered(
   });
 
   // Write-through: create Dream Profile in DB
-  tryLoadRepos();
+  await tryLoadRepos();
   if (userRepo) {
     userRepo
       .upsertDreamProfile(userId, { dreamStatement: "" })
@@ -351,16 +343,16 @@ function handleUserRegistered(
 // Subscriber: USER_UPDATED (from Auth → Place)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserUpdated(
-  event: { payload: { userId: string; changes: { name?: string } } },
-): void {
+async function handleUserUpdated(
+  event: { payload: { userId: string; changes: { name?: string; email?: string } } },
+): Promise<void> {
   const record = placeUsers.get(event.payload.userId);
   if (!record) return;
 
   const { changes } = event.payload;
   if (changes.name !== undefined) record.name = changes.name;
 
-  tryLoadRepos();
+  await tryLoadRepos();
   if (userRepo) {
     userRepo.update(event.payload.userId, changes).catch(() => {});
   }
@@ -370,13 +362,13 @@ function handleUserUpdated(
 // Subscriber: USER_DELETED (from Auth → Place)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserDeleted(
+async function handleUserDeleted(
   event: { payload: { userId: string } },
-): void {
+): Promise<void> {
   placeUsers.delete(event.payload.userId);
   userTrustSignals.delete(event.payload.userId);
 
-  tryLoadRepos();
+  await tryLoadRepos();
   if (userRepo) {
     userRepo.deleteWithCascade(event.payload.userId).catch(() => {});
   }
@@ -401,14 +393,15 @@ let chatIntegration: {
  * Call this when a new member joins a team to auto-add them to the
  * team's PROJECT_TEAM chat room with a system message.
  */
-export function handleTeamMemberJoined(
+export async function handleTeamMemberJoined(
   teamId: string,
   userId: string,
   userName: string,
-): void {
+): Promise<void> {
   if (!chatIntegration) {
     try {
-      const cs = require("@dreamhub/chat-service");
+      // @ts-expect-error dynamic import - chat-service types handled at runtime
+      const cs = await import("@dreamhub/chat-service");
       chatIntegration = new cs.ChatEventIntegration();
     } catch {
       // chat-service not available
@@ -417,20 +410,10 @@ export function handleTeamMemberJoined(
   // Chat integration requires a running server context;
   // this is a placeholder for when the chat server is embedded.
   // For now, the DB write-through is the primary integration path.
-  tryLoadRepos();
-  let chatRepoLocal: {
-    findRoomByTeamId: (teamId: string) => Promise<{ id: string; participants: string[] } | null>;
-    addParticipant: (roomId: string, userId: string) => Promise<unknown>;
-    createMessage: (data: {
-      roomId: string;
-      senderId: string;
-      content: string;
-      type?: string;
-      readBy?: string[];
-    }) => Promise<unknown>;
-  } | null = null;
+  await tryLoadRepos();
+  let chatRepoLocal: Awaited<typeof import("@dreamhub/database")>["chatRepo"] | null = null;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     chatRepoLocal = db.chatRepo;
   } catch {
     // DB not available

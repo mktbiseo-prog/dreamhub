@@ -4,23 +4,12 @@ import { isDbAvailable } from "@/lib/db";
 import { i18nMiddleware } from "@dreamhub/i18n/middleware";
 
 // DB persistence (lazy-loaded)
-let chatRepo: {
-  getUserRooms: (userId: string) => Promise<Array<{
-    id: string;
-    type: string;
-    name: string | null;
-    matchId: string | null;
-    teamId: string | null;
-    participants: string[];
-    createdAt: Date;
-    updatedAt: Date;
-  }>>;
-} | null = null;
+let chatRepo: Awaited<typeof import("@dreamhub/database")>["chatRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (chatRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     chatRepo = db.chatRepo;
   } catch {
     // DB not available
@@ -43,7 +32,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ rooms: [], meta: i18n.meta });
   }
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (!chatRepo) {
     return NextResponse.json({ rooms: [], meta: i18n.meta });
   }

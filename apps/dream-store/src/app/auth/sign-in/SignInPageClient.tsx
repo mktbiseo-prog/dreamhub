@@ -5,17 +5,9 @@ import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { SignInForm } from "@dreamhub/ui";
 
-function useDemoAuth(email: string, callbackUrl: string) {
-  localStorage.setItem("dreamhub_access_token", "demo-token");
-  localStorage.setItem("dreamhub_user_email", email);
-  document.cookie =
-    "dreamhub-demo-session=true; path=/; max-age=604800; SameSite=Lax";
-  window.location.href = callbackUrl;
-}
-
 export function SignInPageClient() {
   const searchParams = useSearchParams();
-  // Bug 8 fix: validate callbackUrl is a safe relative path
+  // Validate callbackUrl is a safe relative path
   const rawCallback = searchParams.get("callbackUrl") || "/";
   const callbackUrl = rawCallback.startsWith("/") && !rawCallback.startsWith("//") ? rawCallback : "/";
   const [isLoading, setIsLoading] = useState(false);
@@ -28,7 +20,6 @@ export function SignInPageClient() {
   async function handleGoogleSignIn() {
     setIsLoading(true);
     setError(undefined);
-    // Bug 14 fix: wrap in try/catch/finally so isLoading is not stuck
     try {
       await signIn("google", { callbackUrl });
     } catch (err) {
@@ -43,7 +34,6 @@ export function SignInPageClient() {
     setIsLoading(true);
     setError(undefined);
 
-    // Bug 15 fix: wrap in try/catch
     try {
       const result = await signIn("credentials", {
         email,
@@ -52,19 +42,19 @@ export function SignInPageClient() {
       });
 
       if (result?.error) {
-        // If it's a configuration error, fall back to demo mode
         if (result.error === "Configuration") {
-          useDemoAuth(email, callbackUrl);
-          return;
+          setError("Authentication service is not configured. Please contact support.");
+        } else {
+          setError("Invalid email or password.");
         }
-        setError("Invalid email or password.");
         setIsLoading(false);
       } else {
         window.location.href = callbackUrl;
       }
-    } catch {
-      // NextAuth not available — fall back to demo auth
-      useDemoAuth(email, callbackUrl);
+    } catch (err) {
+      console.error("Email sign-in error:", err);
+      setError("Sign-in failed. Please try again.");
+      setIsLoading(false);
     }
   }
 

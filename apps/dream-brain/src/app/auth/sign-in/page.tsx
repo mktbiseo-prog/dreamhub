@@ -5,14 +5,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignInForm } from "@dreamhub/ui";
 
-function useDemoAuth(email: string, callbackUrl: string) {
-  localStorage.setItem("dreamhub_access_token", "demo-token");
-  localStorage.setItem("dreamhub_user_email", email);
-  document.cookie =
-    "dreamhub-demo-session=true; path=/; max-age=604800; SameSite=Lax";
-  window.location.href = callbackUrl;
-}
-
 export default function SignInPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -44,17 +36,19 @@ export default function SignInPage() {
 
       if (result?.error) {
         if (result.error === "Configuration") {
-          useDemoAuth(email, "/");
-          return;
+          setError("Authentication service is not configured. Please contact support.");
+        } else {
+          setError("Invalid email or password. Please try again.");
         }
-        setError("Invalid email or password. Please try again.");
         setIsLoading(false);
       } else {
         router.push("/");
         router.refresh();
       }
-    } catch {
-      useDemoAuth(email, "/");
+    } catch (err) {
+      console.error("Email sign-in error:", err);
+      setError("Sign-in failed. Please try again.");
+      setIsLoading(false);
     }
   }
 

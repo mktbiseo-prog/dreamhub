@@ -19,12 +19,12 @@ import type { EventBus, Subscription } from "@dreamhub/event-bus";
 // DB persistence (write-through)
 // ═══════════════════════════════════════════════════════════════════════════
 
-let userRepo: { create: (data: Record<string, unknown>) => Promise<unknown>; update: (id: string, data: Record<string, unknown>) => Promise<unknown>; delete: (id: string) => Promise<unknown> } | null = null;
+let userRepo: Awaited<typeof import("@dreamhub/database")>["userRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (userRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     userRepo = db.userRepo;
   } catch {
     // DB not available
@@ -85,10 +85,10 @@ export async function publishPurchaseVerified(
 // Subscriber: USER_REGISTERED (from Auth → Store)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserRegistered(
-  event: { payload: { userId: string; name: string } },
-): void {
-  const { userId, name } = event.payload;
+async function handleUserRegistered(
+  event: { payload: { userId: string; email: string; name: string } },
+): Promise<void> {
+  const { userId, email, name } = event.payload;
   storeUsers.set(userId, {
     userId,
     name,
@@ -97,9 +97,9 @@ function handleUserRegistered(
     createdAt: new Date().toISOString(),
   });
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (userRepo) {
-    userRepo.create({ name }).catch(() => {});
+    userRepo.create({ email, name }).catch(() => {});
   }
 }
 
@@ -107,16 +107,16 @@ function handleUserRegistered(
 // Subscriber: USER_UPDATED (from Auth → Store)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserUpdated(
-  event: { payload: { userId: string; changes: { name?: string } } },
-): void {
+async function handleUserUpdated(
+  event: { payload: { userId: string; changes: { name?: string; email?: string } } },
+): Promise<void> {
   const record = storeUsers.get(event.payload.userId);
   if (!record) return;
 
   const { changes } = event.payload;
   if (changes.name !== undefined) record.name = changes.name;
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (userRepo) {
     userRepo.update(event.payload.userId, changes).catch(() => {});
   }
@@ -126,12 +126,12 @@ function handleUserUpdated(
 // Subscriber: USER_DELETED (from Auth → Store)
 // ═══════════════════════════════════════════════════════════════════════════
 
-function handleUserDeleted(
+async function handleUserDeleted(
   event: { payload: { userId: string } },
-): void {
+): Promise<void> {
   storeUsers.delete(event.payload.userId);
 
-  tryLoadRepo();
+  await tryLoadRepo();
   if (userRepo) {
     userRepo.delete(event.payload.userId).catch(() => {});
   }

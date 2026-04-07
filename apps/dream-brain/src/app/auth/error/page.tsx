@@ -1,39 +1,47 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
 
-export const dynamic = "force-dynamic";
-
-interface PageProps {
-  searchParams: Promise<{ error?: string }>;
-}
-
-const errorMessages: Record<string, string> = {
-  Configuration: "The authentication service is not configured. Please use email sign-in for demo.",
-  AccessDenied: "Access denied. You do not have permission to sign in.",
+const ERROR_MESSAGES: Record<string, string> = {
+  Configuration: "There is a problem with the server configuration. Please contact support.",
+  AccessDenied: "Access was denied. You may not have permission to sign in, or the sign-in was cancelled.",
   Verification: "The verification link has expired or has already been used.",
-  Default: "An authentication error occurred. Please try again.",
+  Default: "An unexpected authentication error occurred.",
 };
 
-export default async function AuthErrorPage({ searchParams }: PageProps) {
-  const { error } = await searchParams;
-  const message = errorMessages[error ?? ""] ?? errorMessages.Default;
+function AuthErrorContent() {
+  const searchParams = useSearchParams();
+  const error = searchParams.get("error") || "Default";
+  const message = ERROR_MESSAGES[error] || ERROR_MESSAGES.Default;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0A1628] px-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#1E3355] bg-[#132039] p-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10">
-          <svg className="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+      <div className="w-full max-w-md rounded-2xl bg-[#0F1D35] p-8 text-center shadow-xl">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
+          <svg className="h-8 w-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
           </svg>
         </div>
         <h1 className="mb-2 text-xl font-bold text-white">Authentication Error</h1>
-        <p className="mb-6 text-sm text-gray-400">{message}</p>
+        <p className="mb-2 text-sm font-medium text-red-400">{error}</p>
+        <p className="mb-6 text-sm text-neutral-400">{message}</p>
         <Link
           href="/auth/sign-in"
-          className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+          className="inline-block rounded-lg bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600"
         >
-          Back to Sign In
+          Try Again
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function AuthErrorPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#0A1628]"><p className="text-neutral-400">Loading...</p></div>}>
+      <AuthErrorContent />
+    </Suspense>
   );
 }

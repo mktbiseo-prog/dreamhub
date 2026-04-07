@@ -16,19 +16,12 @@ function getService(): FileStorageService {
 }
 
 // Lazy-load file upload repo for metadata lookup
-let fileUploadRepo: {
-  findByKey: (key: string) => Promise<{
-    key: string;
-    mimeType: string;
-    originalName: string;
-    userId: string;
-  } | null>;
-} | null = null;
+let fileUploadRepo: Awaited<typeof import("@dreamhub/database")>["fileUploadRepo"] | null = null;
 
-function tryLoadRepo(): void {
+async function tryLoadRepo(): Promise<void> {
   if (fileUploadRepo || !process.env.DATABASE_URL) return;
   try {
-    const db = require("@dreamhub/database");
+    const db = await import("@dreamhub/database");
     fileUploadRepo = db.fileUploadRepo;
   } catch {
     // DB not available
@@ -57,7 +50,7 @@ export async function GET(
     let contentType = "application/octet-stream";
     let filename = key;
 
-    tryLoadRepo();
+    await tryLoadRepo();
     if (fileUploadRepo) {
       const record = await fileUploadRepo.findByKey(key);
       if (record) {
