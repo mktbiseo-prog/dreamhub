@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@apollo/gateway": "^2.9.0",
-    "@apollo/server": "^4.11.0",
+    "@apollo/server": "^5.5.0",
     "@apollo/subgraph": "^2.13.0",
     "graphql": "^16.9.0",
     "@dreamhub/auth": "workspace:*",
